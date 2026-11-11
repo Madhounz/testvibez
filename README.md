@@ -1,14 +1,15 @@
 # 🛺 تكتك توربو | Tuk-Tuk Turbo: Cairo
 
-A top-down open city game in the browser. Drive a tuk-tuk through Cairo, pick up passengers, drop them at landmarks before time runs out, and lose the police when things go wrong.
+A 3D open city game in the browser with a GTA 3 style chase camera, built with Three.js. Drive a tuk-tuk through Cairo, pick up passengers, drop them at landmarks before time runs out, and lose the police when things go wrong.
 
-**Play:** open `index.html` in any browser (works on desktop and phone). No build step, no dependencies.
+**Play:** https://madhounz.github.io/testvibez/ (desktop and phone). No build step; Three.js is bundled in `vendor/`. To run locally, serve the folder (for example `python -m http.server`) since browsers block ES modules from `file://`.
 
 ## Controls
 | Key | Action |
 |---|---|
 | WASD / Arrows | Drive |
 | Space / Shift | Turbo |
+| C | Camera (near / far / top) |
 | H | Horn |
 | M | Mute |
 | P / Esc | Pause |
