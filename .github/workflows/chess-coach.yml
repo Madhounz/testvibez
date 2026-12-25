@@ -1,0 +1,51 @@
+name: Chess Coach APK
+on:
+  push:
+    branches: [chess-coach]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Phone engine
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p out app/src/main/jniLibs/arm64-v8a sf
+          gh release download sf_16 -R official-stockfish/Stockfish -p 'stockfish-android-armv8-dotprod.tar' -D sf 2>&1 | tee out/engine.txt
+          tar xf sf/*.tar -C sf
+          find sf -type f | head -50 >> out/engine.txt
+          B=$(find sf -type f -name 'stockfish-android-armv8*' ! -name '*.tar' | head -1)
+          install -m755 "$B" app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          (file "$B"; sha256sum "$B") >> out/engine.txt
+      - name: Emulator engine
+        run: |
+          git clone --depth 1 -b sf_16 https://github.com/official-stockfish/Stockfish sfsrc
+          export PATH=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
+          cd sfsrc/src && make -j4 build ARCH=x86-64-sse41-popcnt COMP=ndk > ../../out/engine-x86.txt 2>&1
+          mkdir -p ../../app/src/debug/jniLibs/x86_64 && install -m755 stockfish ../../app/src/debug/jniLibs/x86_64/libstockfish.so
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleRelease assembleDebug 2>&1 | tee out/build.txt
+          cp app/build/outputs/apk/release/*.apk out/unsigned.apk
+          cp $ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar out/ || cp $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/lib/apksigner.jar out/
+      - name: Emulator test
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          bash ci/emulator.sh
+      - name: Publish results
+        if: always()
+        run: |
+          cd out && ls -la
+          git init -q -b chess-coach-build
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Build of ${GITHUB_SHA}, status ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" chess-coach-build
