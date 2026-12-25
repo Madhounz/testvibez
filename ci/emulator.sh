@@ -46,7 +46,7 @@ tap "Switch turn"; sleep 6; shot 8-turn
 tap "Flip side"; sleep 4; tap "Auto: on"; sleep 4; adb shell input tap 500 226; sleep 1; shot 9-manual
 adb shell input swipe 500 226 700 1600 500; sleep 2
 adb shell am start -n $P/.TestBoard --es img mate.png; sleep 5; shot 10-manual-new-board
-adb shell input tap 760 1600; sleep 1; tap "Scan now"; sleep 6; shot 11-scanned-panel-on-board
+adb shell input tap 760 1600; sleep 5; shot 11-scanned-panel-on-board
 adb shell input tap 760 1600; sleep 1; tap "Stop coach"; sleep 3; shot 12-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt

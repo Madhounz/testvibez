@@ -110,6 +110,7 @@ public class CoachService extends Service implements Panel.Actions {
     }
 
     // --- buttons -------------------------------------------------------------------------------
+    @Override public void opened() { if (!auto) scanNow = true; }
     @Override public void scan() { scanNow = true; panel.open(false); }
     @Override public void auto() {
         auto = !auto;

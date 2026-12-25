@@ -15,7 +15,7 @@ import android.widget.TextView;
 /** The small floating bar. Tap to open the controls, drag to move. */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class Panel extends LinearLayout {
-    interface Actions { void scan(); void auto(); void flip(); void turn(); void stop(); }
+    interface Actions { void opened(); void scan(); void auto(); void flip(); void turn(); void stop(); }
 
     private final TextView eval, title, detail, autoBtn;
     private final LinearLayout body;
@@ -74,7 +74,10 @@ final class Panel extends LinearLayout {
                         return true;
                     case MotionEvent.ACTION_UP:
                         if (moved) Prefs.of(getContext()).edit().putInt(Prefs.X, lp.x).putInt(Prefs.Y, lp.y).apply();
-                        else open(body.getVisibility() != VISIBLE);
+                        else {
+                            open(body.getVisibility() != VISIBLE);
+                            if (body.getVisibility() == VISIBLE) a.opened();
+                        }
                         return true;
                 }
                 return true;

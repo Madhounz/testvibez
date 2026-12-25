@@ -34,6 +34,11 @@ jobs:
           fi
           install -m755 "$B" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           (file "$B"; sha256sum "$B") >> out/engine.txt
+      - name: Run the phone engine on emulated ARM
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq qemu-user-static > /dev/null
+          (echo uci; echo isready; echo "position fen r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1"; echo "go depth 8"; sleep 25; echo quit) | timeout 90 qemu-aarch64-static app/src/main/jniLibs/arm64-v8a/libstockfish.so > out/engine-arm-run.txt 2>&1 || true
+          grep "bestmove h5f7" out/engine-arm-run.txt
       - name: Emulator engine
         run: |
           git clone --depth 1 -b sf_16 https://github.com/official-stockfish/Stockfish sfsrc
