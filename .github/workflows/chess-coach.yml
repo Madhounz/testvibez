@@ -37,8 +37,11 @@ jobs:
       - name: Emulator engine
         run: |
           git clone --depth 1 -b sf_16 https://github.com/official-stockfish/Stockfish sfsrc
-          export PATH=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
-          cd sfsrc/src && make -j4 build ARCH=x86-64-sse41-popcnt COMP=ndk > ../../out/engine-x86.txt 2>&1
+          cd sfsrc/src && make net > ../../out/engine-x86.txt 2>&1
+          CXX=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android30-clang++
+          F="-O2 -std=c++17 -fno-exceptions -fPIE -DNDEBUG -DIS_64BIT -DUSE_PTHREADS -DUSE_POPCNT -DUSE_SSE41 -DUSE_SSSE3 -DUSE_SSE2 -msse4.1 -mssse3 -mpopcnt"
+          ls *.cpp nnue/*.cpp nnue/features/*.cpp syzygy/*.cpp | xargs -P4 -I{} sh -c "$CXX $F -c {} -o \$(echo {} | tr / _).o" >> ../../out/engine-x86.txt 2>&1
+          $CXX -pie -static-libstdc++ *.o -o stockfish >> ../../out/engine-x86.txt 2>&1
           mkdir -p ../../app/src/debug/jniLibs/x86_64 && install -m755 stockfish ../../app/src/debug/jniLibs/x86_64/libstockfish.so
       - name: Build
         run: |
