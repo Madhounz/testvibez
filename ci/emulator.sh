@@ -19,7 +19,7 @@ adb shell am start -n $P/.MainActivity; sleep 5; shot 1-first-open
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell input keyevent HOME; sleep 1; adb shell am start -n $P/.MainActivity; sleep 3; shot 2-ready
 tap() { # tap a label
-  adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb pull /sdcard/u.xml u.xml > /dev/null
+  adb shell uiautomator dump $DUMP /sdcard/u.xml > /dev/null; adb pull /sdcard/u.xml u.xml > /dev/null
   XY=$(python3 - "$1" <<'PY'
 import re,sys
 for m in re.finditer(r'<node [^>]*>',open('u.xml').read()):
@@ -37,9 +37,17 @@ for b in mate threat their mate; do
   adb shell am start -n $P/.TestBoard --es img $b.png; sleep 9; shot 5-$n-$b
 done
 adb shell input tap 720 1500; sleep 1
-tap "(Qxf7#.*|Nf6.*|Qe7.*)"; sleep 2; shot 6-panel-open
+DUMP=--windows
+adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7
+adb shell input tap 500 226; sleep 2; shot 6-panel-open
 tap "Flip side"; sleep 6; shot 7-flipped
-tap "Stop coach"; sleep 2; shot 8-stopped
+tap "Flip side"; sleep 6
+tap "Switch turn"; sleep 6; shot 8-turn
+adb shell input tap 500 226; sleep 1; tap "Auto: on"; sleep 4; shot 9-manual
+adb shell input swipe 500 226 700 1600 500; sleep 2
+adb shell am start -n $P/.TestBoard --es img mate.png; sleep 5; shot 10-manual-new-board
+tap "Scan now"; sleep 6; shot 11-scanned-panel-on-board
+adb shell input tap 760 1600; sleep 1; tap "Stop coach"; sleep 3; shot 12-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt
 adb shell dumpsys activity services $P > $O/services.txt

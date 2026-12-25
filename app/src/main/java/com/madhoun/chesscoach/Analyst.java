@@ -38,7 +38,7 @@ final class Analyst {
 
         a.eval = score(top.cp, top.mate);
         int threat = -1; Position q = null;
-        if (show != 2 && !p.inCheck(p.white)) {
+        if (show != 2 && top.mate <= 0 && !p.inCheck(p.white)) {
             q = new Position(p);
             q.white = !q.white; q.ep = -1;
             if (q.sane() && !q.legal().isEmpty()) {

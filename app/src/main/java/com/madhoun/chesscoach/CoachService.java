@@ -207,10 +207,10 @@ public class CoachService extends Service implements Panel.Actions {
                     seen = clean;
                     continue;
                 }
-                String fen = p.fen();
+                String fen = p.fen(), key = fen + tracker.whiteBottom;
                 Log.i(TAG, "READ " + fen + " bottom=" + (tracker.whiteBottom ? "w" : "b") + " min=" + r.minConf + " ms=" + (t1 - t0) / 1000000
                         + " box=" + box.x / scale + "," + box.y / scale + "," + box.size / scale);
-                if (fresh || !fen.equals(shown) || advice == null) {
+                if (fresh || !key.equals(shown) || advice == null) {
                     fresh = false;
                     say(null, "Thinking", null);
                     final byte[] base = clean; final BoardFinder.Box bx = box;
@@ -222,7 +222,7 @@ public class CoachService extends Service implements Panel.Actions {
                         return n != null && BoardReader.changed(base, n, null) > 0;
                     });
                     if (next == null) { advice = null; shown = null; continue; }
-                    advice = next; shown = fen;
+                    advice = next; shown = key;
                     Log.i(TAG, "ADVICE " + advice.eval + " | " + advice.title + " | " + advice.detail.replace('\n', '/') + " ms=" + (System.nanoTime() - t1) / 1000000);
                 }
                 say(advice.eval, advice.title, advice.detail);
