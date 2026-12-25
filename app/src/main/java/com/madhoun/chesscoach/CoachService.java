@@ -45,7 +45,7 @@ public class CoachService extends Service implements Panel.Actions {
     private float scale;                       // captured pixels per screen pixel
     private Thread worker;
 
-    private volatile boolean running, scanNow, auto, resetSide, flipSide, flipTurn, fresh;
+    private volatile boolean running, scanNow, auto, resetSide, flipSide, flipTurn, fresh, peeking;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -88,6 +88,7 @@ public class CoachService extends Service implements Panel.Actions {
         p.y = Prefs.of(this).getInt(Prefs.Y, Ui.dp(this, 44));
         panel = new Panel(this, wm, p, screenW, screenH, this);
         panel.auto(auto);
+        restyle();
         wm.addView(panel, p);
 
         running = true;
@@ -110,6 +111,16 @@ public class CoachService extends Service implements Panel.Actions {
     }
 
     // --- buttons -------------------------------------------------------------------------------
+    @Override public void peek(boolean on) {
+        if (on) { peeking = true; arrows.peek(true); return; }
+        arrows.peek(false);
+        // let the clean picture reach the capture before the loop compares again
+        ui.postDelayed(() -> peeking = false, 250);
+    }
+    private void restyle() {
+        arrows.look(Prefs.style(this), Prefs.tone(this), null);
+        panel.quiet(Prefs.style(this) == ArrowView.WHISPER);
+    }
     @Override public void opened() { if (!auto) scanNow = true; }
     @Override public void scan() { scanNow = true; panel.open(false); }
     @Override public void auto() {
@@ -123,7 +134,7 @@ public class CoachService extends Service implements Panel.Actions {
     }
     @Override public void turn() { flipTurn = true; scanNow = true; }
     @Override public void stop() { stopSelf(); }
-    void settingsChanged() { resetSide = true; fresh = true; scanNow = true; }
+    void settingsChanged() { restyle(); resetSide = true; fresh = true; scanNow = true; }
 
     // --- the loop ------------------------------------------------------------------------------
     private final Tracker tracker = new Tracker();
@@ -145,6 +156,7 @@ public class CoachService extends Service implements Panel.Actions {
             say(null, "Looking for a board", "Open a game in your chess app.");
 
             while (running) {
+                if (peeking) { nap(60); continue; }
                 boolean asked = scanNow;
                 scanNow = false;
                 if (!asked && seen != null && box != null) {
@@ -191,6 +203,7 @@ public class CoachService extends Service implements Panel.Actions {
                 }
                 BoardReader.Read r = reader.read(f, box);
                 byte[] clean = BoardReader.print(f, box);
+                final int[] tones = BoardReader.squares(f, box);
                 if (hid) fade(1f);
                 if (resetSide) { resetSide = false; tracker.forget(); }
                 if (flipSide) { flipSide = false; tracker.flipSide(); }
@@ -226,8 +239,10 @@ public class CoachService extends Service implements Panel.Actions {
                     Log.i(TAG, "ADVICE " + advice.eval + " | " + advice.title + " | " + advice.detail.replace('\n', '/') + " ms=" + (System.nanoTime() - t1) / 1000000);
                 }
                 say(advice.eval, advice.title, advice.detail);
+                ui.post(() -> arrows.look(Prefs.style(this), Prefs.tone(this), tones));
                 draw(box, advice.marks);
                 nap(200);
+                while (peeking) nap(60);
                 seen = capture.print(box);
                 // did a move slip in while the arrows were being drawn?
                 if (seen != null && BoardReader.changed(clean, seen, touched(box, advice.marks)) > 0 && again++ < 2) seen = null;

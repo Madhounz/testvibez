@@ -15,10 +15,13 @@ import android.widget.TextView;
 /** The small floating bar. Tap to open the controls, drag to move. */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class Panel extends LinearLayout {
-    interface Actions { void opened(); void scan(); void auto(); void flip(); void turn(); void stop(); }
+    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void stop(); }
 
     private final TextView eval, title, detail, autoBtn;
     private final LinearLayout body;
+    private final View dot;
+    private final android.graphics.drawable.Drawable solid;
+    private boolean quiet, busy = true;
     final WindowManager.LayoutParams lp;
     private final WindowManager wm;
     private final int maxW, maxH;
@@ -30,6 +33,7 @@ final class Panel extends LinearLayout {
         android.graphics.drawable.GradientDrawable bg = Ui.round(0xF514191D, Ui.dp(c, 22));
         bg.setStroke(Ui.dp(c, 1), Ui.LINE);
         setBackground(bg);
+        solid = bg;
         int p = Ui.dp(c, 6);
         setPadding(p, p, p, p);
 
@@ -44,6 +48,19 @@ final class Panel extends LinearLayout {
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 10), 0);
+        dot = new View(c) {
+            final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas cv) {
+                float r = getWidth() * .11f;
+                p.setColor(0x669A9A9A);
+                p.setStyle(busy ? android.graphics.Paint.Style.STROKE : android.graphics.Paint.Style.FILL);
+                p.setStrokeWidth(r * .4f);
+                cv.drawCircle(getWidth() / 2f, getHeight() / 2f, r, p);
+            }
+        };
+        dot.setVisibility(GONE);
+        dot.setContentDescription("Chess Coach");
+        head.addView(dot, new LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36)));
         head.addView(eval);
         head.addView(title);
         addView(head);
@@ -62,18 +79,24 @@ final class Panel extends LinearLayout {
         addView(body);
 
         head.setOnTouchListener(new OnTouchListener() {
-            float dx, dy; int ox, oy; boolean moved;
+            float dx, dy; int ox, oy; boolean moved, held;
+            final Runnable hold = () -> { held = true; a.peek(true); };
             final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: dx = e.getRawX(); dy = e.getRawY(); ox = lp.x; oy = lp.y; moved = false; return true;
+                    case MotionEvent.ACTION_DOWN: dx = e.getRawX(); dy = e.getRawY(); ox = lp.x; oy = lp.y; moved = held = false; if (quiet) postDelayed(hold, 230); return true;
                     case MotionEvent.ACTION_MOVE:
                         if (!moved && Math.hypot(e.getRawX() - dx, e.getRawY() - dy) < slop) return true;
-                        moved = true;
+                        if (held) return true;
+                        moved = true; removeCallbacks(hold);
                         place(ox + (int) (e.getRawX() - dx), oy + (int) (e.getRawY() - dy));
                         return true;
+                    case MotionEvent.ACTION_CANCEL:
                     case MotionEvent.ACTION_UP:
-                        if (moved) Prefs.of(getContext()).edit().putInt(Prefs.X, lp.x).putInt(Prefs.Y, lp.y).apply();
+                        removeCallbacks(hold);
+                        if (held) a.peek(false);
+                        else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) return true;
+                        else if (moved) Prefs.of(getContext()).edit().putInt(Prefs.X, lp.x).putInt(Prefs.Y, lp.y).apply();
                         else {
                             open(body.getVisibility() != VISIBLE);
                             if (body.getVisibility() == VISIBLE) a.opened();
@@ -85,7 +108,19 @@ final class Panel extends LinearLayout {
         });
     }
 
-    void open(boolean on) { body.setVisibility(on ? VISIBLE : GONE); }
+    void open(boolean on) { body.setVisibility(on ? VISIBLE : GONE); skin(); }
+
+    /** Quiet: shrinks to a faint dot while closed. The dot is hollow while thinking and filled when advice is ready. */
+    void quiet(boolean on) { quiet = on; skin(); }
+
+    private void skin() {
+        boolean small = quiet && body.getVisibility() != VISIBLE;
+        setBackground(small ? null : solid);
+        dot.setVisibility(small ? VISIBLE : GONE);
+        title.setVisibility(small ? GONE : VISIBLE);
+        eval.setVisibility(small || eval.getText().length() == 0 ? GONE : VISIBLE);
+        dot.invalidate();
+    }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { post(() -> place(lp.x, lp.y)); }
 
@@ -118,11 +153,12 @@ final class Panel extends LinearLayout {
     }
 
     void show(String ev, String t, String d) {
-        eval.setVisibility(ev == null ? GONE : VISIBLE);
-        if (ev != null) eval.setText(ev);
+        eval.setText(ev == null ? "" : ev);
+        busy = ev == null;
         title.setText(t);
         detail.setText(d == null ? "" : d);
         detail.setVisibility(d == null || d.isEmpty() ? GONE : VISIBLE);
+        skin();
     }
 
     Rect rect() { return new Rect(lp.x, lp.y, lp.x + getWidth(), lp.y + getHeight()); }

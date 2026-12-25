@@ -52,6 +52,9 @@ public class MainActivity extends Activity {
         add(col, help, 2);
 
         choice(col, "What to show", Prefs.SHOW, 0, "Moves + threats", "Threats only", "Hint");
+        choice(col, "Look", Prefs.STYLE, 2, "Bold", "Thin", "Whisper");
+        choice(col, "Whisper strength", Prefs.TONE, 1, "Faint", "Soft", "Clear");
+        add(col, Ui.text(this, "Whisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");
         choice(col, "I am playing", Prefs.SIDE, 0, "Auto", "White", "Black");

@@ -129,6 +129,23 @@ public final class BoardReader {
         }
     }
 
+    /** Background colour of every square as 0xFFRRGGBB, taken from its corners. */
+    public static int[] squares(Frame f, BoardFinder.Box b) {
+        int[] out = new int[64];
+        float c = b.cell();
+        for (int i = 0; i < 64; i++) {
+            Integer[] v = new Integer[4];
+            for (int q = 0; q < 4; q++) {
+                int x = Math.round(b.x + ((i & 7) + ((q & 1) == 0 ? .07f : .93f)) * c), y = Math.round(b.y + ((i >> 3) + (q < 2 ? .07f : .93f)) * c);
+                v[q] = f.px[Math.max(0, Math.min(f.h - 1, y)) * f.w + Math.max(0, Math.min(f.w - 1, x))];
+            }
+            Arrays.sort(v, (p, q) -> Frame.luma(p) - Frame.luma(q));
+            int p = v[1];
+            out[i] = 0xFF000000 | (p & 255) << 16 | (p & 0xFF00) | (p >> 16) & 255;
+        }
+        return out;
+    }
+
     /** Coarse brightness fingerprint of the board, used to notice changes cheaply. */
     public static byte[] print(Luma f, BoardFinder.Box b) {
         byte[] out = new byte[64 * 25];
