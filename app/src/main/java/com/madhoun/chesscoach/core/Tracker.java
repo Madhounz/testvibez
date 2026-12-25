@@ -4,14 +4,19 @@ package com.madhoun.chesscoach.core;
 public final class Tracker {
     static final String START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
     public boolean whiteBottom = true;
-    private boolean sideKnown;
+    private boolean sideKnown, autoSide = true, flipped, flipBase;
     public Position last;
 
-    public void forget() { last = null; sideKnown = false; }
+    public void forget() { last = null; sideKnown = false; flipped = false; }
+
+    /** Corrects a wrong guess. Lasts until the board itself clearly turns around, for example in the next game. */
+    public void flipSide() { flipped = !flipped; flipBase = autoSide; last = null; }
 
     /** forced: 0 automatic, 1 white at the bottom, 2 black at the bottom. Returns null when the read is not a real position. */
     public Position update(BoardReader.Read r, int forced) {
-        boolean wb = forced == 0 ? bottom(r.cells) : forced == 1;
+        autoSide = forced == 0 ? bottom(r.cells) : forced == 1;
+        if (flipped && autoSide != flipBase) flipped = false;
+        boolean wb = autoSide != flipped;
         if (wb != whiteBottom) last = null;
         whiteBottom = wb;
         Position p = Position.fromScreen(r.cells, wb);
@@ -73,7 +78,7 @@ public final class Tracker {
             // far advanced pawns can mislead late in a game, so a known side needs strong evidence to change
             if (Math.abs(d) > (sideKnown ? 2.5f : 0.2f)) { sideKnown = true; return d > 0; }
         }
-        if (sideKnown) return whiteBottom;
+        if (sideKnown) return autoSide;
         int wk = 0, bk = 0;
         for (int i = 0; i < 64; i++) { if (c[i] == 'K') wk = i >> 3; if (c[i] == 'k') bk = i >> 3; }
         return wk >= bk;

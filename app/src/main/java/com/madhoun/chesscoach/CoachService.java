@@ -45,7 +45,7 @@ public class CoachService extends Service implements Panel.Actions {
     private float scale;                       // captured pixels per screen pixel
     private Thread worker;
 
-    private volatile boolean running, scanNow, auto, resetSide, flipTurn, fresh;
+    private volatile boolean running, scanNow, auto, resetSide, flipSide, flipTurn, fresh;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -118,9 +118,7 @@ public class CoachService extends Service implements Panel.Actions {
         if (auto) scanNow = true;
     }
     @Override public void flip() {
-        boolean nowWhite = tracker.whiteBottom;
-        Prefs.of(this).edit().putInt(Prefs.SIDE, nowWhite ? 2 : 1).apply();
-        settingsChanged();
+        flipSide = true; scanNow = true;
     }
     @Override public void turn() { flipTurn = true; scanNow = true; }
     @Override public void stop() { stopSelf(); }
@@ -194,6 +192,7 @@ public class CoachService extends Service implements Panel.Actions {
                 byte[] clean = BoardReader.print(f, box);
                 if (hid) fade(1f);
                 if (resetSide) { resetSide = false; tracker.forget(); }
+                if (flipSide) { flipSide = false; tracker.flipSide(); }
                 int unsure = 0;
                 for (float c : r.conf) if (c < 0.55f) unsure++;
                 Position p = unsure > 4 ? null : tracker.update(r, Prefs.side(this));
