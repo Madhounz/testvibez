@@ -18,10 +18,20 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           mkdir -p out app/src/main/jniLibs/arm64-v8a sf
-          gh release download sf_16 -R official-stockfish/Stockfish -p 'stockfish-android-armv8-dotprod.tar' -D sf 2>&1 | tee out/engine.txt
-          tar xf sf/*.tar -C sf
-          find sf -type f | head -50 >> out/engine.txt
-          B=$(find sf -type f -name 'stockfish-android-armv8*' ! -name '*.tar' | head -1)
+          gh release view sf_16 -R official-stockfish/Stockfish --json assets --jq '.assets[].name' > out/engine.txt
+          A=$(grep -i android out/engine.txt | grep -i dotprod | head -1); A=${A:-$(grep -i android out/engine.txt | grep -i armv8 | head -1)}
+          echo "picked: $A" >> out/engine.txt
+          if [ -n "$A" ]; then
+            gh release download sf_16 -R official-stockfish/Stockfish -p "$A" -D sf
+            case "$A" in *.zip) unzip -q "sf/$A" -d sf;; *) tar xf "sf/$A" -C sf;; esac
+            rm "sf/$A"
+            B=$(find sf -type f -size +10M | head -1)
+          fi
+          if [ -z "$B" ]; then
+            git clone --depth 1 -b sf_16 https://github.com/official-stockfish/Stockfish sfarm
+            (export PATH=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH; cd sfarm/src && make -j4 build ARCH=armv8-dotprod COMP=ndk > ../../out/engine-arm.txt 2>&1)
+            B=sfarm/src/stockfish
+          fi
           install -m755 "$B" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           (file "$B"; sha256sum "$B") >> out/engine.txt
       - name: Emulator engine
