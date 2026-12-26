@@ -49,11 +49,11 @@ set_level() { adb shell am start -n $P/.MainActivity; sleep 2; adb shell uiautom
   X=$(python3 -c "
 import re
 a=list(map(int,re.search(r'class=\"android.widget.SeekBar\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read()).groups()))
-print(int(a[0]+42+(a[2]-a[0]-84)*($1-1000)/2200),(a[1]+a[3])//2)"); adb shell input tap $X; sleep 1; }
+print(int(a[0]+42+(a[2]-a[0]-84)*($1-400)/2800),(a[1]+a[3])//2)"); adb shell input tap $X; sleep 1; }
 shot 38-x
 set_level 2200; shot 39-settings-2200; show threat 40-t-2200 6; show b4 41-b4-2200 6
 set_level 3200; shot 42-settings-max; show threat 43-t-max 6
-set_level 1000; show threat 44-t-1000 6; show mate 45-mate-1000 6
+set_level 400; shot 43-settings-400; show threat 44-t-400 6; show b4 45-b4-400 6; set_level 1000; show b4 46-b4-1000 6
 adb shell am start -n $P/.MainActivity; sleep 2; tap Whisper; sleep 1; tap Soft
 adb shell am start -n $P/.TestBoard --es img b1.png; for i in 1 2 3 4 5 6 7 8; do sleep .2; shot 5$i-w; done
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log-1.txt; adb logcat -c

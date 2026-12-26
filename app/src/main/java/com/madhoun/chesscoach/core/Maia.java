@@ -48,15 +48,30 @@ public final class Maia {
         return out;
     }
 
+    public static final int LOW = 400, HIGH = 1500;
+    // One column per level from 400 to 1500. Tuned by letting the settings play each other.
+    private static final int[] NET = {1100, 1100, 1100, 1100, 1100, 1100, 1100, 1400, 1300, 1400, 1500, 1900};
+    private static final double[] SHARP = {.45, .52, .59, .67, .75, .87, 1, 1, 1, 1.2, 1.4, 2};
+    private static final double[] LEAST = {.003, .003, .003, .003, .003, .003, 0, 0, .05, .08, .08, .1};
+
+    private static int column(int level) { return (Math.max(LOW, Math.min(HIGH, level)) - LOW) / 100; }
+
+    /** Which trained network a level uses. */
+    public static int net(int level) { return NET[column(level)]; }
+
     /**
-     * Always taking the most popular move plays better than the players it copies, so one of the common moves is drawn
-     * by its share instead. The same position always gives the same answer.
+     * Draws one move by its share instead of taking the most popular one, which would play far better than the players
+     * it copies. Lower levels flatten the shares, so slips happen as often as they should. The same position always
+     * gives the same answer.
      */
     public static List<Pick> choose(List<Pick> all, Position p, int level, int lines) {
-        double sharp = level <= 1000 ? 1 : 1.4, sum = 0;
-        float least = Math.min(.08f, all.get(0).share);
+        return choose(all, level, lines, new Random(p.fen().hashCode() * 31L + level).nextDouble());
+    }
+
+    public static List<Pick> choose(List<Pick> all, int level, int lines, double luck) {
+        double sharp = SHARP[column(level)], least = Math.min(LEAST[column(level)], all.get(0).share), sum = 0;
         for (Pick k : all) if (k.share >= least) sum += Math.pow(k.share, sharp);
-        double r = new Random(p.fen().hashCode() * 31L + level).nextDouble() * sum;
+        double r = luck * sum;
         Pick first = all.get(0);
         for (Pick k : all) {
             if (k.share < least) continue;
@@ -65,7 +80,7 @@ public final class Maia {
         }
         List<Pick> out = new ArrayList<>();
         out.add(first);
-        for (Pick k : all) if (k != first && out.size() < lines && k.share >= least) out.add(k);
+        for (Pick k : all) if (k != first && out.size() < lines && k.share >= .08f) out.add(k);
         return out;
     }
 

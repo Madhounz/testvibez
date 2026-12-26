@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
 
         strength(col);
         choice(col, "Engine", Prefs.ENGINE, 0, "Auto", "Maia", "Stockfish");
-        add(col, Ui.text(this, "Maia learned from real players and picks moves that make sense at that rating, from 1000 to 1900. Stockfish covers 1320 to full power. Auto uses Maia up to 1900 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
+        add(col, Ui.text(this, "Maia learned from real players and makes human moves and human mistakes, from 400 to 1500. Stockfish covers 1320 to full power. Auto uses Maia up to 1500 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
         choice(col, "What to show", Prefs.SHOW, 0, "Moves + threats", "Threats only", "Hint");
         choice(col, "Look", Prefs.STYLE, 3, "Bold", "Thin", "Whisper", "Pulse", "Lite");
         choice(col, "How visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
@@ -103,30 +103,30 @@ public class MainActivity extends Activity {
         add(col, name, 6);
         add(col, who, 2);
         level = new android.widget.SeekBar(this);
-        level.setMax((Prefs.MAX - 1000) / 100);
+        level.setMax((Prefs.MAX - Prefs.MIN) / 100);
         level.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.BRASS));
         level.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.BRASS));
         level.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
         level.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
-                int l = 1000 + v * 100;
+                int l = Prefs.MIN + v * 100;
                 name.setText(l >= Prefs.MAX ? "Max" : "" + l);
                 who.setText(Analyst.who(l, Prefs.engine(MainActivity.this)));
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
-                Prefs.of(MainActivity.this).edit().putInt(Prefs.LEVEL, 1000 + s.getProgress() * 100).apply();
+                Prefs.of(MainActivity.this).edit().putInt(Prefs.LEVEL, Prefs.MIN + s.getProgress() * 100).apply();
                 if (CoachService.live != null) CoachService.live.settingsChanged();
             }
         });
-        name.setText("1000");
-        who.setText(Analyst.who(1000, Prefs.engine(this)));
-        level.setProgress((Prefs.level(this) - 1000) / 100);
+        name.setText("" + Prefs.MIN);
+        who.setText(Analyst.who(Prefs.MIN, Prefs.engine(this)));
+        level.setProgress((Prefs.level(this) - Prefs.MIN) / 100);
         add(col, level, 4);
     }
 
     private void showLevel() {
-        int v = (Prefs.level(this) - 1000) / 100;
+        int v = (Prefs.level(this) - Prefs.MIN) / 100;
         level.setProgress(v == 0 ? 1 : 0);      // forces the text to refresh
         level.setProgress(v);
     }

@@ -136,14 +136,14 @@ public class CoachService extends Service implements Panel.Actions {
         flipSide = true; scanNow = true;
     }
     @Override public void level(int step) {
-        int v = Math.max(1000, Math.min(Prefs.MAX, Prefs.level(this) + step));
+        int v = Math.max(Prefs.MIN, Math.min(Prefs.MAX, Prefs.level(this) + step));
         Prefs.of(this).edit().putInt(Prefs.LEVEL, v).apply();
         settingsChanged();
     }
     private Maia maia;
     /** Loads the network for a level when it is first needed. Only one is kept in memory. */
     private Maia human(int level) throws java.io.IOException {
-        int l = Math.max(1100, Math.min(1900, level / 100 * 100));
+        int l = Maia.net(level);
         if (maia == null || maia.level != l) maia = new Maia(l, new java.io.BufferedInputStream(getAssets().open("maia-" + l + ".bin")));
         return maia;
     }

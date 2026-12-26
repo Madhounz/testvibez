@@ -20,10 +20,10 @@ final class Analyst {
 
     static String who(int level, int engine) {
         if (level >= Prefs.MAX && engine != 1) return "Stockfish, full power";
-        return maia(level, engine) ? "Maia, plays like a " + Math.min(1900, level) + " player" : "Stockfish at " + Math.max(1320, level);
+        return maia(level, engine) ? "Maia, human moves around " + Math.min(Maia.HIGH, level) : "Stockfish at " + Math.max(1320, level);
     }
 
-    private static boolean maia(int level, int engine) { return engine == 1 || (engine == 0 && level <= 1900); }
+    private static boolean maia(int level, int engine) { return engine == 1 || (engine == 0 && level <= Maia.HIGH); }
 
     /** Next move only, as fast as possible: no score, no threats, no alternatives, nothing on the opponent's turn. */
     static Advice lite(Engine en, Humans humans, int level, int kind, Position p, boolean whiteBottom, boolean userWhite, Engine.Abort abort) throws IOException {
@@ -33,7 +33,7 @@ final class Analyst {
         if (p.white != userWhite) { a.title = "Their turn"; return a; }
         int m;
         if (maia(level, kind)) {
-            int lv = Math.min(1900, level);
+            int lv = Math.min(Maia.HIGH, level);
             m = Maia.choose(humans.at(lv).predict(p), p, lv, 1).get(0).move;
         } else if (level >= Prefs.MAX) {
             List<Engine.Line> l = en.search(p.fen(), 1, 150, abort);
@@ -86,7 +86,7 @@ final class Analyst {
                 notes.add(score(l.cp, l.mate) + "   " + line(p, l));
             }
         } else if (maia(level, kind)) {
-            int lv = Math.min(1900, level);
+            int lv = Math.min(Maia.HIGH, level);
             for (Maia.Pick k : Maia.choose(humans.at(lv).predict(p), p, lv, lines)) {
                 picks.add(k.move);
                 notes.add(p.san(k.move) + "   " + Math.max(1, Math.round(k.share * 100)) + "% play this");
