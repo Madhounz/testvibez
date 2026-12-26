@@ -41,7 +41,7 @@ adb shell input swipe $D $D 3000 & sleep 1.8; shot 35-hold; sleep 3
 adb shell input tap $D; sleep 2; shot 36-panel; adb shell input tap $D; sleep 1
 set_opt; shot 37-settings; adb shell input swipe 700 2600 700 1300 400; sleep 1; shot 38-settings2; set_opt Faint; rec faint
 set_opt Classic Soft; show b1 41-classic 6
-set_opt "Moves . threats"; show threat 42-moves-threats 6
+set_opt Both; show threat 42-moves-threats 6
 set_opt "Threats only"; show threat 43-threats 6
 set_opt Hint; show threat 44-hint 6
 set_opt "Moves only" "Bold arrows"; show threat 45-bold-moves-only 6

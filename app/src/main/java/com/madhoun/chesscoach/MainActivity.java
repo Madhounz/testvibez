@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         strength(col);
         choice(col, "Engine", Prefs.ENGINE, 0, "Auto", "Maia", "Stockfish");
         add(col, Ui.text(this, "Maia learned from real players and makes human moves and human mistakes, from 400 to 1500. Stockfish covers 1320 to full power. Auto uses Maia up to 1500 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
-        choice(col, "What to show", Prefs.SHOW, 1, "Moves + threats", "Moves only", "Threats only", "Hint");
+        choice(col, "What to show", Prefs.SHOW, 1, "Both", "Moves only", "Threats only", "Hint");
         choice(col, "Look", Prefs.STYLE, 1, "Bold arrows", "Whisper");
         choice(col, "Whisper style", Prefs.FLASH, 1, "Classic", "Pulse");
         choice(col, "Whisper: how visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");

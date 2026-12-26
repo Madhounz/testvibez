@@ -58,7 +58,7 @@ final class Analyst {
             a.title = p.inCheck(p.white) ? (mine ? "Checkmate, you lost" : "Checkmate, you won") : "Stalemate, a draw";
             return a;
         }
-        List<Engine.Line> best = en.search(p.fen(), mine && full ? lines : 1, full || !mine ? ms : Math.min(ms, 300), abort);
+        List<Engine.Line> best = en.search(p.fen(), mine && full ? lines : 1, (full && mine) || (!mine && threats) ? ms : Math.min(ms, 300), abort);
         if (best == null) return null;
         if (best.isEmpty()) throw new IOException("no answer");
         Engine.Line top = best.get(0);
