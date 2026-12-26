@@ -30,48 +30,33 @@ PY
 )
   echo "TAP $1 -> $XY"; [ -n "$XY" ] && adb shell input tap $XY
 }
-tap "Bold"; sleep 1; tap "Start coach"; sleep 4; shot 3-consent
-tap "(Start now|Start|Share screen|Next)"; sleep 5; shot 4-after-consent
-for b in mate threat their mate; do
-  n=$((n+1)); adb logcat -d -s ChessCoach > /dev/null
-  adb shell am start -n $P/.TestBoard --es img $b.png; sleep 9; shot 5-$n-$b
-done
-adb shell input tap 720 1500; sleep 1
 DUMP=--windows
-adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7
-adb shell input tap 500 226; sleep 2; shot 6-panel-open
-tap "Flip board"; sleep 6; shot 7-flipped
-tap "Flip board"; sleep 6
-tap "Switch turn"; sleep 6; shot 8-turn
-tap "Flip board"; sleep 4; tap "Auto: on"; sleep 4; adb shell input tap 500 226; sleep 1; shot 9-manual
-adb shell input swipe 500 226 700 1600 500; sleep 2
-adb shell am start -n $P/.TestBoard --es img mate.png; sleep 5; shot 10-manual-new-board
-adb shell input tap 760 1600; sleep 5; shot 11-scanned-panel-on-board
-tap "Auto: off"; sleep 2; adb shell input tap 760 1600; sleep 1
-adb shell input swipe 760 1600 640 226 500; sleep 1
-style() { adb shell am start -n $P/.MainActivity; sleep 2; tap "$1"; sleep 1; [ -n "$2" ] && tap "$2"; sleep 1; }
-style Thin; adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7; shot 13-thin
-style Whisper Faint; shot 14-settings; adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7; shot 15-whisper-faint
-style Soft; adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7; shot 16-whisper-soft
-style Clear; adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7; shot 17-whisper-clear
-style Soft; adb shell am start -n $P/.TestBoard --es img mate.png; sleep 7; shot 18-whisper-mate
-adb shell uiautomator dump --windows /sdcard/u.xml; adb pull /sdcard/u.xml u.xml
-DOT=$(python3 -c "
+show() { adb shell am start -n $P/.TestBoard --es img $1.png; sleep ${3:-5}; shot $2; }
+tap "Start coach"; sleep 4; tap "(Start now|Start|Share screen|Next)"; sleep 6
+D="399 217"
+show b0 30-black-start; show b1 31-pulse-rest 7
+adb shell screenrecord --time-limit 10 --bit-rate 12000000 /sdcard/p.mp4; adb pull /sdcard/p.mp4 $O/pulse.mp4
+show b2 32-their-turn; show b3 33-b3; show b4 34-b4 7
+adb shell input swipe $D $D 3000 & sleep 1.8; shot 35-hold; sleep 3
+adb shell input tap $D; sleep 2; shot 36-panel
+for i in 1 2 3; do adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml u.xml >/dev/null
+  X=$(python3 -c "
 import re
-a=re.search(r'content-desc=\"Chess Coach\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read())
-a=list(map(int,a.groups())) if a else [0,0,0,0]; print((a[0]+a[2])//2,(a[1]+a[3])//2)")
-echo "DOT $DOT" | tee $O/dot.txt
-adb logcat -c -b events
-adb shell input swipe $DOT $DOT 3000 & sleep 1.8; shot 19-peek; wait %2 2>/dev/null; sleep 2; shot 20-after-peek
-adb shell input tap $DOT; sleep 2; shot 21-dot-open
-tap "Bold"; adb shell input tap $DOT; sleep 1
-show() { adb shell am start -n $P/.TestBoard --es img $1.png; sleep ${3:-4}; shot $2; }
-adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log-1.txt; adb logcat -c
-show b0 30-black-start; show b1 31-black-after-e4; show b2 32-black-after-e5; show b3 33-black-after-nf3; show b4 34-black-castled
-show w3 35-white-at-bottom
-adb shell input tap $DOT; sleep 1; shot 36-panel; tap "I play: White"; sleep 4; shot 37-i-play-black
-show b3 38-board-turned; show w3 39-turned-back
-tap "Stop coach"; sleep 3; shot 12-stopped
+a=re.search(r'content-desc=\"Weaker\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read()); a=list(map(int,a.groups())) if a else [0,0,0,0]
+print((a[0]+a[2])//2,(a[1]+a[3])//2)"); echo "WEAKER $X"; adb shell input tap $X; sleep 2; done
+shot 37-panel-1200; adb shell input tap $D; sleep 1
+set_level() { adb shell am start -n $P/.MainActivity; sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml u.xml >/dev/null
+  X=$(python3 -c "
+import re
+a=list(map(int,re.search(r'class=\"android.widget.SeekBar\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read()).groups()))
+print(int(a[0]+42+(a[2]-a[0]-84)*($1-1000)/2200),(a[1]+a[3])//2)"); adb shell input tap $X; sleep 1; }
+shot 38-x
+set_level 2200; shot 39-settings-2200; show threat 40-t-2200 6; show b4 41-b4-2200 6
+set_level 3200; shot 42-settings-max; show threat 43-t-max 6
+set_level 1000; show threat 44-t-1000 6; show mate 45-mate-1000 6
+adb shell am start -n $P/.MainActivity; sleep 2; tap Whisper; sleep 1; tap Soft
+adb shell am start -n $P/.TestBoard --es img b1.png; for i in 1 2 3 4 5 6 7 8; do sleep .2; shot 5$i-w; done
+adb shell input tap $D; sleep 1; tap "Stop coach"; sleep 3; shot 60-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt
 adb shell dumpsys activity services $P > $O/services.txt

@@ -8,7 +8,8 @@ public final class Position {
     public final char[] b = new char[64];
     public boolean white = true;
     public String castle = "-";
-    public int ep = -1;
+    public int ep = -1, clock;
+    public Position prev;                                // the position one move earlier, when known
 
     private static final int[][] KN = {{1, 2}, {2, 1}, {2, -1}, {1, -2}, {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
     private static final int[][] DIR = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
@@ -199,6 +200,8 @@ public final class Position {
             if (x != '-' && s != rook && t != rook && s != home) k += x;
         }
         p.castle = k.isEmpty() ? "-" : k;
+        p.clock = c == 'P' || c == 'p' || b[t] != '.' ? 0 : clock + 1;
+        p.prev = this;
         p.white = !white;
         return p;
     }

@@ -24,6 +24,7 @@ import com.madhoun.chesscoach.core.BoardFinder;
 import com.madhoun.chesscoach.core.BoardReader;
 import com.madhoun.chesscoach.core.Engine;
 import com.madhoun.chesscoach.core.Frame;
+import com.madhoun.chesscoach.core.Maia;
 import com.madhoun.chesscoach.core.Position;
 import com.madhoun.chesscoach.core.TileNet;
 import com.madhoun.chesscoach.core.Tracker;
@@ -120,7 +121,8 @@ public class CoachService extends Service implements Panel.Actions {
     }
     private void restyle() {
         arrows.look(Prefs.style(this), Prefs.tone(this), null);
-        panel.quiet(Prefs.style(this) == ArrowView.WHISPER);
+        panel.quiet(Prefs.style(this) >= ArrowView.WHISPER);
+        panel.level(Prefs.level(this));
     }
     @Override public void opened() { if (!auto) scanNow = true; }
     @Override public void scan() { scanNow = true; panel.open(false); }
@@ -132,6 +134,18 @@ public class CoachService extends Service implements Panel.Actions {
     }
     @Override public void flip() {
         flipSide = true; scanNow = true;
+    }
+    @Override public void level(int step) {
+        int v = Math.max(1000, Math.min(Prefs.MAX, Prefs.level(this) + step));
+        Prefs.of(this).edit().putInt(Prefs.LEVEL, v).apply();
+        settingsChanged();
+    }
+    private Maia maia;
+    /** Loads the network for a level when it is first needed. Only one is kept in memory. */
+    private Maia human(int level) throws java.io.IOException {
+        int l = Math.max(1100, Math.min(1900, level / 100 * 100));
+        if (maia == null || maia.level != l) maia = new Maia(l, new java.io.BufferedInputStream(getAssets().open("maia-" + l + ".bin")));
+        return maia;
     }
     @Override public void side() {
         Prefs.of(this).edit().putInt(Prefs.SIDE, tracker.userWhite ? 2 : 1).putInt(Prefs.BOTTOM, tracker.whiteBottom ? 1 : 0).apply();
@@ -155,6 +169,7 @@ public class CoachService extends Service implements Panel.Actions {
             String bin = getApplicationInfo().nativeLibraryDir + "/libstockfish.so";
             engine = new Engine(Math.max(1, Math.min(4, cores / 2)), bin);
             BoardFinder.Box box = null;
+            boolean[] mask = null;
             byte[] seen = null;                  // how the board looked with our arrows on it
             String shown = null;                 // position the current advice belongs to
             Analyst.Advice advice = null;
@@ -166,8 +181,11 @@ public class CoachService extends Service implements Panel.Actions {
                 boolean asked = scanNow;
                 scanNow = false;
                 if (!asked && seen != null && box != null) {
+                    // while a mark is moving, only the squares it does not touch can tell us about a new move
+                    boolean busy = arrows.animating();
                     byte[] now = capture.print(box);
-                    if (now == null || BoardReader.changed(seen, now, null) == 0) { nap(120); continue; }
+                    busy |= arrows.animating();
+                    if (now == null || BoardReader.changed(seen, now, busy ? mask : null) == 0) { nap(120); continue; }
                     seen = null;
                     draw(null, null);
                 }
@@ -245,7 +263,7 @@ public class CoachService extends Service implements Panel.Actions {
                     say(null, "Thinking", null);
                     final byte[] base = clean; final BoardFinder.Box bx = box;
                     final boolean over = covers(box);
-                    Analyst.Advice next = Analyst.of(engine, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), () -> {
+                    Analyst.Advice next = Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.style(this) != ArrowView.PULSE || Prefs.show(this) == 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), () -> {
                         if (!running || scanNow) return true;
                         if (over) return false;
                         byte[] n = capture.print(bx);
@@ -259,10 +277,15 @@ public class CoachService extends Service implements Panel.Actions {
                 ui.post(() -> arrows.look(Prefs.style(this), Prefs.tone(this), tones));
                 draw(box, advice.marks);
                 nap(200);
-                while (peeking) nap(60);
+                mask = touched(box, advice.marks);
+                while (peeking || arrows.animating()) {
+                    nap(60);
+                    byte[] n = peeking ? null : capture.print(box);
+                    if (scanNow || (n != null && BoardReader.changed(clean, n, mask) > 0)) break;
+                }
                 seen = capture.print(box);
                 // did a move slip in while the arrows were being drawn?
-                if (seen != null && BoardReader.changed(clean, seen, touched(box, advice.marks)) > 0 && again++ < 2) seen = null;
+                if (seen != null && BoardReader.changed(clean, seen, mask) > 0 && again++ < 2) seen = null;
                 else again = 0;
             }
         } catch (InterruptedException ignored) {

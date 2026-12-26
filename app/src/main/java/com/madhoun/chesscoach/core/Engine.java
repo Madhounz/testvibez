@@ -22,6 +22,7 @@ public final class Engine {
     private final OutputStream out;
     private final LinkedBlockingQueue<String> in = new LinkedBlockingQueue<>();
     private int multi = 1;
+    private String chosen;
 
     public Engine(int threads, String... cmd) throws IOException {
         proc = new ProcessBuilder(cmd).redirectErrorStream(true).start();
@@ -60,6 +61,15 @@ public final class Engine {
         } catch (InterruptedException e) { throw new IOException("interrupted"); }
     }
 
+    /** One move played at a limited rating. Returns null if abort asked to stop. */
+    public String weak(String fen, int elo, int millis, Abort abort) throws IOException {
+        send("setoption name UCI_Elo value " + Math.max(1320, Math.min(3190, elo)));
+        send("setoption name UCI_LimitStrength value true");
+        List<Line> l = search(fen, 1, millis, abort);
+        send("setoption name UCI_LimitStrength value false");
+        return l == null ? null : chosen;
+    }
+
     /** Best lines first. Returns null if abort asked to stop. */
     public List<Line> search(String fen, int lines, int millis, Abort abort) throws IOException {
         if (lines != multi) { send("setoption name MultiPV value " + lines); multi = lines; }
@@ -73,7 +83,7 @@ public final class Engine {
             if (!stopped && abort != null && abort.now()) { stopped = true; send("stop"); }
             if (System.currentTimeMillis() > end) throw new IOException("engine timed out");
             if (s == null) continue;
-            if (s.startsWith("bestmove")) break;
+            if (s.startsWith("bestmove")) { chosen = s.split(" ")[1]; break; }
             if (s.startsWith("info") && s.contains(" pv ") && !s.contains("bound")) parse(s, best);
         }
         if (stopped) return null;

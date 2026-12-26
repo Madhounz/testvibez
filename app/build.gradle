@@ -6,8 +6,8 @@ android {
         applicationId 'com.madhoun.chesscoach'
         minSdk 30
         targetSdk 35
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
     // the engine is a program, not a library, so it has to be unpacked on install to be runnable
     packaging { jniLibs { useLegacyPackaging true; keepDebugSymbols += '**/libstockfish.so' } }

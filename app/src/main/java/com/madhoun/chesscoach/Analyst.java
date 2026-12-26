@@ -1,6 +1,7 @@
 package com.madhoun.chesscoach;
 
 import com.madhoun.chesscoach.core.Engine;
+import com.madhoun.chesscoach.core.Maia;
 import com.madhoun.chesscoach.core.Position;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -14,14 +15,24 @@ final class Analyst {
         final List<ArrowView.Mark> marks = new ArrayList<>();
     }
 
-    static Advice of(Engine en, Position p, boolean whiteBottom, boolean userWhite, int show, int lines, int ms, Engine.Abort abort) throws IOException {
+    /** Supplies the Maia network closest to a level. */
+    interface Humans { Maia at(int level) throws IOException; }
+
+    static String who(int level, int engine) {
+        if (level >= Prefs.MAX && engine != 1) return "Stockfish, full power";
+        return maia(level, engine) ? "Maia, plays like a " + Math.min(1900, level) + " player" : "Stockfish at " + Math.max(1320, level);
+    }
+
+    private static boolean maia(int level, int engine) { return engine == 1 || (engine == 0 && level <= 1900); }
+
+    static Advice of(Engine en, Humans humans, int level, int kind, boolean threats, Position p, boolean whiteBottom, boolean userWhite, int show, int lines, int ms, Engine.Abort abort) throws IOException {
         Advice a = new Advice();
-        boolean mine = p.white == userWhite;
+        boolean mine = p.white == userWhite, full = level >= Prefs.MAX && kind != 1;
         if (p.legal().isEmpty()) {
             a.title = p.inCheck(p.white) ? (mine ? "Checkmate, you lost" : "Checkmate, you won") : "Stalemate, a draw";
             return a;
         }
-        List<Engine.Line> best = en.search(p.fen(), mine ? lines : 1, ms, abort);
+        List<Engine.Line> best = en.search(p.fen(), mine && full ? lines : 1, full || !mine ? ms : Math.min(ms, 300), abort);
         if (best == null) return null;
         if (best.isEmpty()) throw new IOException("no answer");
         Engine.Line top = best.get(0);
@@ -37,8 +48,33 @@ final class Analyst {
         }
 
         a.eval = score(top.cp, top.mate);
+        // below full power the moves come from a player of that level, Stockfish only keeps the score
+        List<Integer> picks = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
+        if (full) {
+            for (Engine.Line l : best) {
+                int mv = p.parse(l.pv[0]);
+                // hide alternatives that are clearly worse, they only distract
+                if (mv < 0 || top.value() - l.value() > 200) continue;
+                picks.add(mv);
+                notes.add(score(l.cp, l.mate) + "   " + line(p, l));
+            }
+        } else if (maia(level, kind)) {
+            int lv = Math.min(1900, level);
+            for (Maia.Pick k : Maia.choose(humans.at(lv).predict(p), p, lv, lines)) {
+                picks.add(k.move);
+                notes.add(p.san(k.move) + "   " + Math.max(1, Math.round(k.share * 100)) + "% play this");
+            }
+        } else {
+            String u = en.weak(p.fen(), level, ms, abort);
+            if (u == null) return null;
+            int mv = p.parse(u);
+            picks.add(mv < 0 ? m : mv);
+            notes.add(p.san(picks.get(0)));
+        }
+        m = picks.get(0);
         int threat = -1; Position q = null;
-        if (show != 2 && top.mate <= 0 && !p.inCheck(p.white)) {
+        if (threats && show != 2 && top.mate <= 0 && !p.inCheck(p.white)) {
             q = new Position(p);
             q.white = !q.white; q.ep = -1;
             if (q.sane() && !q.legal().isEmpty()) {
@@ -54,7 +90,7 @@ final class Analyst {
             char pc = Character.toUpperCase(p.b[m & 63]);
             String n = pc == 'P' ? "pawn" : pc == 'N' ? "knight" : pc == 'B' ? "bishop" : pc == 'R' ? "rook" : pc == 'Q' ? "queen" : "king";
             a.title = "Look at this " + n;
-            a.detail = "The best move uses the circled piece.";
+            a.detail = who(level, kind) + "\nThe suggested move uses the circled piece.";
             a.marks.add(new ArrowView.Mark(Position.toSquare(m & 63, whiteBottom), -1, Ui.BRASS, 0, null));
             return a;
         }
@@ -64,15 +100,10 @@ final class Analyst {
         } else {
             a.title = p.san(m) + (warn.isEmpty() ? "" : "  |  " + warn);
             StringBuilder d = new StringBuilder();
-            for (int i = 0; i < best.size(); i++) {
-                Engine.Line l = best.get(i);
-                int mv = p.parse(l.pv[0]);
-                if (mv < 0) continue;
-                // hide alternatives that are clearly worse, they only distract
-                if (i > 0 && top.value() - l.value() > 200) continue;
-                if (d.length() > 0) d.append('\n');
-                d.append(i + 1).append(".  ").append(score(l.cp, l.mate)).append("   ").append(line(p, l));
-                a.marks.add(mark(mv, whiteBottom, i == 0 ? Ui.BEST : Ui.ALT, i == 0 ? .24f : .15f, best.size() > 1 ? "" + (i + 1) : null));
+            d.append(who(level, kind));
+            for (int i = 0; i < picks.size(); i++) {
+                d.append('\n').append(i + 1).append(".  ").append(notes.get(i));
+                a.marks.add(mark(picks.get(i), whiteBottom, i == 0 ? Ui.BEST : Ui.ALT, i == 0 ? .24f : .15f, picks.size() > 1 ? "" + (i + 1) : null));
             }
             if (!warn.isEmpty()) d.append('\n').append(warn);
             a.detail = d.toString();

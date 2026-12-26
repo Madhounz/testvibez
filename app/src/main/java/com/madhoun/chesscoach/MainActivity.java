@@ -51,10 +51,13 @@ public class MainActivity extends Activity {
         help.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         add(col, help, 2);
 
+        strength(col);
+        choice(col, "Engine", Prefs.ENGINE, 0, "Auto", "Maia", "Stockfish");
+        add(col, Ui.text(this, "Maia learned from real players and picks moves that make sense at that rating, from 1000 to 1900. Stockfish covers 1320 to full power. Auto uses Maia up to 1900 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
         choice(col, "What to show", Prefs.SHOW, 0, "Moves + threats", "Threats only", "Hint");
-        choice(col, "Look", Prefs.STYLE, 2, "Bold", "Thin", "Whisper");
-        choice(col, "Whisper strength", Prefs.TONE, 1, "Faint", "Soft", "Clear");
-        add(col, Ui.text(this, "Whisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
+        choice(col, "Look", Prefs.STYLE, 3, "Bold", "Thin", "Whisper", "Pulse");
+        choice(col, "How visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
+        add(col, Ui.text(this, "Pulse leaves nothing on the board. Every few seconds the piece to move breathes softly, a glint slides across, and the target square breathes. It shows moves only, no threats.\n\nWhisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");
         choice(col, "I am playing", Prefs.SIDE, 0, "Bottom colour", "White", "Black");
@@ -62,7 +65,7 @@ public class MainActivity extends Activity {
 
         add(col, legend(), 26);
         add(col, Ui.text(this, "Made for games against bots, puzzles and studying. Using an engine in games against other people is cheating and gets accounts banned.", 13, Ui.MUTED, false), 18);
-        add(col, Ui.text(this, "Everything runs on your phone. No internet, no ads. Engine: Stockfish 16 (GPL v3). Board reading model: fenshot (MIT).", 13, Ui.MUTED, false), 10);
+        add(col, Ui.text(this, "Everything runs on your phone. No internet, no ads. Engines: Stockfish 16 and Maia (both GPL v3). Board reading model: fenshot (MIT).", 13, Ui.MUTED, false), 10);
         setContentView(sv);
     }
 
@@ -92,6 +95,42 @@ public class MainActivity extends Activity {
         col.addView(v, p);
     }
 
+    private android.widget.SeekBar level;
+
+    private void strength(LinearLayout col) {
+        final TextView name = Ui.text(this, "", 20, Ui.IVORY, true), who = Ui.text(this, "", 14, Ui.MUTED, false);
+        add(col, Ui.text(this, "Strength", 14, Ui.MUTED, true), 24);
+        add(col, name, 6);
+        add(col, who, 2);
+        level = new android.widget.SeekBar(this);
+        level.setMax((Prefs.MAX - 1000) / 100);
+        level.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.BRASS));
+        level.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.BRASS));
+        level.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
+        level.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                int l = 1000 + v * 100;
+                name.setText(l >= Prefs.MAX ? "Max" : "" + l);
+                who.setText(Analyst.who(l, Prefs.engine(MainActivity.this)));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
+                Prefs.of(MainActivity.this).edit().putInt(Prefs.LEVEL, 1000 + s.getProgress() * 100).apply();
+                if (CoachService.live != null) CoachService.live.settingsChanged();
+            }
+        });
+        name.setText("1000");
+        who.setText(Analyst.who(1000, Prefs.engine(this)));
+        level.setProgress((Prefs.level(this) - 1000) / 100);
+        add(col, level, 4);
+    }
+
+    private void showLevel() {
+        int v = (Prefs.level(this) - 1000) / 100;
+        level.setProgress(v == 0 ? 1 : 0);      // forces the text to refresh
+        level.setProgress(v);
+    }
+
     private LinearLayout sideRow;
 
     private void choice(LinearLayout col, String title, final String key, int def, String... names) {
@@ -106,6 +145,7 @@ public class MainActivity extends Activity {
             t.setOnClickListener(v -> {
                 Prefs.of(this).edit().putInt(key, n).putInt(Prefs.BOTTOM, key.equals(Prefs.SIDE) ? -1 : Prefs.of(this).getInt(Prefs.BOTTOM, -1)).apply();
                 mark(row, n);
+                if (key.equals(Prefs.ENGINE)) showLevel();
                 if (CoachService.live != null) CoachService.live.settingsChanged();
             });
             row.addView(t, new LinearLayout.LayoutParams(0, -2, names[i].length() > 8 ? 1.5f : 1));
@@ -125,6 +165,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); refresh(); }
 
     private void refresh() {
+        showLevel();
         if (sideRow != null) mark(sideRow, Prefs.side(this));
         boolean on = CoachService.live != null, ok = Settings.canDrawOverlays(this);
         start.setText(on ? "Stop coach" : ok ? "Start coach" : "Allow display over other apps");

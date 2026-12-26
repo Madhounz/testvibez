@@ -15,9 +15,9 @@ import android.widget.TextView;
 /** The small floating bar. Tap to open the controls, drag to move. */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class Panel extends LinearLayout {
-    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void side(); void stop(); }
+    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void side(); void level(int step); void stop(); }
 
-    private final TextView eval, title, detail, autoBtn, sideBtn;
+    private final TextView eval, title, detail, autoBtn, sideBtn, levelText;
     private final LinearLayout body;
     private final View dot;
     private final android.graphics.drawable.Drawable solid;
@@ -72,6 +72,17 @@ final class Panel extends LinearLayout {
         detail.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 8));
         detail.setMaxWidth(Ui.dp(c, 270));
         body.addView(detail);
+        LinearLayout lv = new LinearLayout(c);
+        lv.setGravity(Gravity.CENTER);
+        TextView less = btn("\u2212", () -> a.level(-100)), more = btn("+", () -> a.level(100));
+        less.setContentDescription("Weaker"); more.setContentDescription("Stronger");
+        less.setTextSize(20); more.setTextSize(20);
+        levelText = Ui.text(c, "", 15, Ui.IVORY, true);
+        levelText.setGravity(Gravity.CENTER);
+        lv.addView(less, new LayoutParams(Ui.dp(c, 56), -2));
+        lv.addView(levelText, new LayoutParams(Ui.dp(c, 150), -2));
+        lv.addView(more, new LayoutParams(Ui.dp(c, 56), -2));
+        body.addView(lv);
         autoBtn = btn("", a::auto);
         body.addView(row(btn("Scan now", a::scan), autoBtn));
         body.addView(row(btn("Switch turn", a::turn), btn("Flip board", a::flip)));
@@ -147,6 +158,8 @@ final class Panel extends LinearLayout {
         t.setOnClickListener(v -> r.run());
         return t;
     }
+
+    void level(int v) { levelText.setText(v >= Prefs.MAX ? "Level: Max" : "Level: " + v); }
 
     void side(boolean white) { sideBtn.setText(white ? "I play: White" : "I play: Black"); }
 
