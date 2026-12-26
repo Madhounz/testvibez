@@ -25,6 +25,32 @@ final class Analyst {
 
     private static boolean maia(int level, int engine) { return engine == 1 || (engine == 0 && level <= 1900); }
 
+    /** Next move only, as fast as possible: no score, no threats, no alternatives, nothing on the opponent's turn. */
+    static Advice lite(Engine en, Humans humans, int level, int kind, Position p, boolean whiteBottom, boolean userWhite, Engine.Abort abort) throws IOException {
+        Advice a = new Advice();
+        a.eval = "";
+        if (p.legal().isEmpty()) { a.title = p.inCheck(p.white) ? "Checkmate" : "Stalemate, a draw"; return a; }
+        if (p.white != userWhite) { a.title = "Their turn"; return a; }
+        int m;
+        if (maia(level, kind)) {
+            int lv = Math.min(1900, level);
+            m = Maia.choose(humans.at(lv).predict(p), p, lv, 1).get(0).move;
+        } else if (level >= Prefs.MAX) {
+            List<Engine.Line> l = en.search(p.fen(), 1, 150, abort);
+            if (l == null) return null;
+            m = l.isEmpty() ? -1 : p.parse(l.get(0).pv[0]);
+        } else {
+            String u = en.weak(p.fen(), level, 150, abort);
+            if (u == null) return null;
+            m = p.parse(u);
+        }
+        if (m < 0) throw new IOException("bad move");
+        a.title = p.san(m);
+        a.detail = who(level, kind);
+        a.marks.add(mark(m, whiteBottom, Ui.BEST, .24f, null));
+        return a;
+    }
+
     static Advice of(Engine en, Humans humans, int level, int kind, boolean threats, Position p, boolean whiteBottom, boolean userWhite, int show, int lines, int ms, Engine.Abort abort) throws IOException {
         Advice a = new Advice();
         boolean mine = p.white == userWhite, full = level >= Prefs.MAX && kind != 1;

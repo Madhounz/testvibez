@@ -56,6 +56,11 @@ set_level 3200; shot 42-settings-max; show threat 43-t-max 6
 set_level 1000; show threat 44-t-1000 6; show mate 45-mate-1000 6
 adb shell am start -n $P/.MainActivity; sleep 2; tap Whisper; sleep 1; tap Soft
 adb shell am start -n $P/.TestBoard --es img b1.png; for i in 1 2 3 4 5 6 7 8; do sleep .2; shot 5$i-w; done
+adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log-1.txt; adb logcat -c
+adb shell am start -n $P/.MainActivity; sleep 2; tap Lite; sleep 1; shot 70-lite-settings
+show b1 71-lite; show b2 72-lite-their-turn; show b3 73-lite; show mate 74-lite-mate
+adb shell input tap $D; sleep 2; shot 75-lite-panel; adb shell input tap $D; sleep 1
+set_level 2200; show threat 76-lite-2200; set_level 3200; show threat 77-lite-max
 adb shell input tap $D; sleep 1; tap "Stop coach"; sleep 3; shot 60-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt

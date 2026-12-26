@@ -255,7 +255,7 @@ public class CoachService extends Service implements Panel.Actions {
                     seen = clean;
                     continue;
                 }
-                String fen = p.fen(), key = fen + tracker.whiteBottom + tracker.userWhite;
+                String fen = p.fen(), key = fen + tracker.whiteBottom + tracker.userWhite + (Prefs.style(this) == ArrowView.LITE);
                 Log.i(TAG, "READ " + fen + " bottom=" + (tracker.whiteBottom ? "w" : "b") + " me=" + (tracker.userWhite ? "w" : "b") + " min=" + r.minConf + " ms=" + (t1 - t0) / 1000000
                         + " box=" + box.x / scale + "," + box.y / scale + "," + box.size / scale);
                 if (fresh || !key.equals(shown) || advice == null) {
@@ -263,12 +263,15 @@ public class CoachService extends Service implements Panel.Actions {
                     say(null, "Thinking", null);
                     final byte[] base = clean; final BoardFinder.Box bx = box;
                     final boolean over = covers(box);
-                    Analyst.Advice next = Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.style(this) != ArrowView.PULSE || Prefs.show(this) == 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), () -> {
+                    final Engine.Abort abort = () -> {
                         if (!running || scanNow) return true;
                         if (over) return false;
                         byte[] n = capture.print(bx);
                         return n != null && BoardReader.changed(base, n, null) > 0;
-                    });
+                    };
+                    Analyst.Advice next = Prefs.style(this) == ArrowView.LITE
+                            ? Analyst.lite(engine, this::human, Prefs.level(this), Prefs.engine(this), p, tracker.whiteBottom, tracker.userWhite, abort)
+                            : Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.style(this) != ArrowView.PULSE || Prefs.show(this) == 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), abort);
                     if (next == null) { advice = null; shown = null; continue; }
                     advice = next; shown = key;
                     Log.i(TAG, "ADVICE " + advice.eval + " | " + advice.title + " | " + advice.detail.replace('\n', '/') + " ms=" + (System.nanoTime() - t1) / 1000000);

@@ -55,9 +55,9 @@ public class MainActivity extends Activity {
         choice(col, "Engine", Prefs.ENGINE, 0, "Auto", "Maia", "Stockfish");
         add(col, Ui.text(this, "Maia learned from real players and picks moves that make sense at that rating, from 1000 to 1900. Stockfish covers 1320 to full power. Auto uses Maia up to 1900 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
         choice(col, "What to show", Prefs.SHOW, 0, "Moves + threats", "Threats only", "Hint");
-        choice(col, "Look", Prefs.STYLE, 3, "Bold", "Thin", "Whisper", "Pulse");
+        choice(col, "Look", Prefs.STYLE, 3, "Bold", "Thin", "Whisper", "Pulse", "Lite");
         choice(col, "How visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
-        add(col, Ui.text(this, "Pulse leaves nothing on the board. Every few seconds the piece to move breathes softly, a glint slides across, and the target square breathes. It shows moves only, no threats.\n\nWhisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
+        add(col, Ui.text(this, "Lite is the fastest: next move only. A small ring sits by the piece to move, a small dot on the square it goes to. No score, no threats, no animation. How visible does not change it.\n\nPulse leaves nothing on the board. Every few seconds the piece to move breathes softly, a glint slides across, and the target square breathes. It shows moves only, no threats.\n\nWhisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");
         choice(col, "I am playing", Prefs.SIDE, 0, "Bottom colour", "White", "Black");

@@ -20,7 +20,7 @@ final class ArrowView extends View {
         Mark(int from, int to, int color, float width, String label) { this.from = from; this.to = to; this.color = color; this.width = width; this.label = label; }
     }
 
-    static final int BOLD = 0, THIN = 1, WHISPER = 2, PULSE = 3;
+    static final int BOLD = 0, THIN = 1, WHISPER = 2, PULSE = 3, LITE = 4;
     private static final long BEAT = 1500, CYCLE = 4500, ARRIVE = 1300, LAG = 200;
     private volatile long since;
     private volatile boolean moving;
@@ -137,6 +137,14 @@ final class ArrowView extends View {
         cv.drawPath(p, fill);
     }
 
+    private void dot(Canvas cv, float x, float y, float r, boolean ring) {
+        fill.setColor(0xFF0B0F12);
+        cv.drawCircle(x, y, r * 1.25f, fill);
+        fill.setColor(Ui.BEST);
+        cv.drawCircle(x, y, r, fill);
+        if (ring) { fill.setColor(0xFF0B0F12); cv.drawCircle(x, y, r * .5f, fill); }
+    }
+
     private static int clamp(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
     private void thin(Canvas cv, float c, Mark m) {
@@ -159,6 +167,15 @@ final class ArrowView extends View {
     @Override protected void onDraw(Canvas cv) {
         float c = getWidth() / 8f;
         if (style == PULSE && !peek) { pulse(cv, c); return; }
+        if (style == LITE && !peek) {                    // two still dots: a ring by the piece, a full dot on the target
+            for (Mark m : marks) {
+                float r = c * .085f;
+                dot(cv, (m.from % 8 + .86f) * c, (m.from / 8 + .14f) * c, r, true);
+                if (m.to >= 0) dot(cv, (m.to % 8 + .86f) * c, (m.to / 8 + .14f) * c, r, false);
+                break;
+            }
+            return;
+        }
         if (style == WHISPER && !peek) {
             if (SystemClock.uptimeMillis() - since < ARRIVE) postInvalidateOnAnimation();
             boolean first = true;
