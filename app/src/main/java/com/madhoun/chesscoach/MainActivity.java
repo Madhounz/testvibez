@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         choice(col, "Look", Prefs.STYLE, 1, "Bold arrows", "Whisper");
         choice(col, "Whisper style", Prefs.FLASH, 1, "Classic", "Pulse");
         choice(col, "Whisper: how visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
-        add(col, Ui.text(this, "Whisper marks the corners of two squares in the board\u2019s own colour. Your move is top right, a threat is bottom left.\n\nClassic keeps the marks still. Bracket: the piece to move. Folded corner: where it goes.\n\nPulse uses a smaller folded corner on both squares. They swell softly for a moment, piece first, then target, every five seconds, and rest almost unseen in between.\n\nHold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
+        add(col, Ui.text(this, "Whisper marks the corners of two squares in the board\u2019s own colour. Your move is top right, a threat is bottom left.\n\nClassic keeps the marks still. Bracket: the piece to move. Folded corner: where it goes.\n\nPulse uses a smaller folded corner on both squares. They swell softly for a moment, piece first, then target, every five seconds, and rest almost unseen in between.\n\nHold the grey dot to see full arrows, tap it for the controls. Filled dot: your move is ready. Ring: thinking or waiting for the opponent. Cross: it can\u2019t see or read a board.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
         add(col, Ui.text(this, "Fast together with Moves only is the quickest: just the next move, no score.", 13, Ui.MUTED, false), 10);
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");

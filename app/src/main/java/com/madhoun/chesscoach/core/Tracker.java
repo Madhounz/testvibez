@@ -10,6 +10,7 @@ public final class Tracker {
     private boolean sideKnown, autoSide = true, flipped, flipBase;
     public Position last;
     private int budget;
+    private boolean byHand;                              // the user corrected the turn of this position
 
     public void forget() { last = null; sideKnown = false; flipped = false; }
 
@@ -25,7 +26,17 @@ public final class Tracker {
         whiteBottom = wb;
         userWhite = plays == 0 ? wb : plays == 1;
         Position p = Position.fromScreen(r.cells, wb);
-        if (last != null && last.placement().equals(p.placement())) return last;
+        if (last != null && last.placement().equals(p.placement())) {
+            // same pieces, but the tinted last move may show that the turn was wrong or has changed, as after a takeback
+            int m = mover(r);
+            if (!byHand && m != 0 && last.white != (m < 0) && !p.placement().equals(START)) {
+                Position q = new Position(last);
+                q.white = !q.white; q.ep = -1; q.prev = null;
+                if (q.sane()) last = q;
+            }
+            return last;
+        }
+        byHand = false;
 
         if (last != null) {
             // replay the one to four moves that lead here, which settles whose turn it is
@@ -66,7 +77,7 @@ public final class Tracker {
         if (last == null) return;
         Position p = new Position(last);
         p.white = !p.white; p.ep = -1;
-        if (p.sane()) last = p;
+        if (p.sane()) { last = p; byHand = true; }
     }
 
     private static int distance(Position a, Position b) {

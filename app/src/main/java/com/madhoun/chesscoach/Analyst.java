@@ -30,7 +30,7 @@ final class Analyst {
         Advice a = new Advice();
         a.eval = "";
         if (p.legal().isEmpty()) { a.title = p.inCheck(p.white) ? "Checkmate" : "Stalemate, a draw"; return a; }
-        if (p.white != userWhite) { a.title = "Their turn"; return a; }
+        if (p.white != userWhite) { a.title = "Their turn"; a.detail = "Waiting for the opponent. Is it your move? Tap Switch turn."; return a; }
         int m;
         if (maia(level, kind)) {
             int lv = Math.min(Maia.HIGH, level);
@@ -68,6 +68,7 @@ final class Analyst {
         if (!mine && !threats) {                         // moves only: nothing on the opponent's turn
             a.eval = score(-top.cp, -top.mate);
             a.title = "Their turn";
+            a.detail = "Waiting for the opponent. Is it your move? Tap Switch turn.";
             return a;
         }
 

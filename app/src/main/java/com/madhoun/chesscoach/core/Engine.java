@@ -105,5 +105,7 @@ public final class Engine {
         if (k <= best.length) best[k - 1] = l;
     }
 
+    public boolean alive() { return proc.isAlive(); }
+
     public void close() { try { send("quit"); } catch (IOException ignored) { } proc.destroy(); }
 }

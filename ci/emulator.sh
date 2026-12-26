@@ -46,7 +46,16 @@ set_opt "Threats only"; show threat 43-threats 6
 set_opt Hint; show threat 44-hint 6
 set_opt "Moves only" "Bold arrows"; show threat 45-bold-moves-only 6
 set_opt Fast; show b3 46-bold-quick 5; show mate 47-quick-mate 5
-adb shell input tap 500 217; sleep 1; tap "Stop coach"; sleep 3; shot 60-stopped
+set_opt Normal Whisper; show b1 70-before-kill 6
+adb logcat -d -s ChessCoach | tail -2 > $O/kill.txt
+adb shell pidof libstockfish.so >> $O/kill.txt; adb shell run-as $P kill -9 $(adb shell pidof libstockfish.so) >> $O/kill.txt 2>&1; echo "--- killed while idle" >> $O/kill.txt
+adb logcat -c; show b3 71-after-kill 8; adb logcat -d -s ChessCoach >> $O/kill.txt
+echo "--- killed while thinking" >> $O/kill.txt; set_opt Deep "Both" ; set_level 3200; adb logcat -c
+adb shell am start -n $P/.TestBoard --es img b2.png; sleep 6; adb shell am start -n $P/.TestBoard --es img threat.png; sleep 2
+adb shell run-as $P kill -9 $(adb shell pidof libstockfish.so); sleep 12; shot 72-after-kill2; adb logcat -d -s ChessCoach >> $O/kill.txt
+adb shell input tap $D; sleep 1; shot 73-panel; tap "Report problem"; sleep 4
+adb pull /sdcard/Pictures/ChessCoach $O/report; adb shell am start -n $P/.MainActivity; sleep 3; shot 74-cross
+adb shell input tap $D; sleep 1; tap "Stop coach"; sleep 3; shot 60-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt
 adb shell dumpsys activity services $P > $O/services.txt

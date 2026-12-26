@@ -166,8 +166,8 @@ public class CoachService extends Service implements Panel.Actions {
             say(null, "Loading engine", null);
             int cores = Runtime.getRuntime().availableProcessors();
             reader = new BoardReader(new TileNet(getAssets().open("tiles.bin")), Math.max(2, Math.min(6, cores - 2)));
-            String bin = getApplicationInfo().nativeLibraryDir + "/libstockfish.so";
-            engine = new Engine(Math.max(1, Math.min(4, cores / 2)), bin);
+            engine = startEngine();
+            int trouble = 0, cut = 0;
             BoardFinder.Box box = null;
             byte[] seen = null;                  // how the board looked with our arrows on it
             String shown = null;                 // position the current advice belongs to
@@ -176,6 +176,7 @@ public class CoachService extends Service implements Panel.Actions {
             say(null, "Looking for a board", "Open a game in your chess app.");
 
             while (running) {
+              try {
                 if (peeking) { nap(60); continue; }
                 boolean asked = scanNow;
                 scanNow = false;
@@ -218,7 +219,7 @@ public class CoachService extends Service implements Panel.Actions {
                 if (box == null) {
                     if (hid) fade(1f);
                     advice = null;
-                    say(null, "Looking for a board", "Open a game in your chess app.");
+                    say(null, "Looking for a board", "Open a game in your chess app.", true);
                     nap(700);
                     continue;
                 }
@@ -248,7 +249,7 @@ public class CoachService extends Service implements Panel.Actions {
                     advice = null; shown = null;
                     if (again++ < 2) { nap(400); continue; }     // likely a piece in mid air
                     again = 0;
-                    say(null, "Can't read this position", "Try a flat 2D piece set in your chess app, or tap Scan now.");
+                    say(null, "Can't read this position", "Try a flat 2D piece set in your chess app, or tap Scan now.", true);
                     seen = clean;
                     continue;
                 }
@@ -260,16 +261,20 @@ public class CoachService extends Service implements Panel.Actions {
                     say(null, "Thinking", null);
                     final byte[] base = clean; final BoardFinder.Box bx = box;
                     final boolean over = covers(box);
+                    // Android may end helper programs in the background, so make sure it is still there
+                    if (!engine.alive()) { Log.w(TAG, "engine was gone, starting it again"); engine.close(); engine = startEngine(); }
+                    final boolean stubborn = cut >= 3;   // something on the board keeps moving, finish anyway
                     final Engine.Abort abort = () -> {
                         if (!running || scanNow) return true;
-                        if (over) return false;
+                        if (over || stubborn) return false;
                         byte[] n = capture.print(bx);
                         return n != null && BoardReader.changed(base, n, null) > 0;
                     };
                     Analyst.Advice next = Prefs.quick(this)
                             ? Analyst.lite(engine, this::human, Prefs.level(this), Prefs.engine(this), p, tracker.whiteBottom, tracker.userWhite, abort)
                             : Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.what(this) != 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), abort);
-                    if (next == null) { advice = null; shown = null; continue; }
+                    if (next == null) { cut++; advice = null; shown = null; continue; }
+                    cut = 0; trouble = 0;
                     advice = next; shown = key;
                     Log.i(TAG, "ADVICE " + advice.eval + " | " + advice.title + " | " + advice.detail.replace('\n', '/') + " ms=" + (System.nanoTime() - t1) / 1000000);
                 }
@@ -282,15 +287,53 @@ public class CoachService extends Service implements Panel.Actions {
                 // did a move slip in while the arrows were being drawn?
                 if (seen != null && BoardReader.changed(clean, seen, touched(box, advice.marks)) > 0 && again++ < 2) seen = null;
                 else again = 0;
+              } catch (java.io.IOException | RuntimeException e) {
+                // one bad moment must not end the coach: clean up, start a new engine and look again
+                Log.e(TAG, "recovering", e);
+                if (!running) break;
+                problem = e.toString();
+                fade(1f);
+                box = null; seen = null; shown = null; advice = null; cut = 0;
+                tracker.forget();
+                engine.close();
+                if (++trouble > 5) say(null, "Trouble, still trying", "" + e.getMessage(), true);
+                nap(Math.min(5000, 300 * trouble));
+                try { engine = startEngine(); } catch (java.io.IOException x) { Log.e(TAG, "engine", x); }
+              }
             }
         } catch (InterruptedException ignored) {
         } catch (Throwable e) {
             Log.e(TAG, "coach stopped", e);
-            if (running) say(null, "Something broke", "Stop the coach and start it again. (" + e.getMessage() + ")");
+            if (running) say(null, "Something broke", "Stop the coach and start it again. (" + e.getMessage() + ")", true);
         } finally {
             if (engine != null) engine.close();
             if (reader != null) reader.close();
         }
+    }
+
+    private volatile String problem = "none";
+
+    private Engine startEngine() throws java.io.IOException {
+        int cores = Runtime.getRuntime().availableProcessors();
+        return new Engine(Math.max(1, Math.min(2, cores / 2)), getApplicationInfo().nativeLibraryDir + "/libstockfish.so");
+    }
+
+    /** Saves what the coach sees and thinks as one picture in the gallery. Nothing is sent anywhere. */
+    @Override public void report() {
+        panel.open(false);
+        final String text = "Chess Coach " + BuildInfo.version(this) + "  |  " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE
+                + "\nSays: " + panel.summary()
+                + "\nPosition: " + (tracker.last == null ? "none" : tracker.last.fen())
+                + "\nBottom: " + (tracker.whiteBottom ? "white" : "black") + "  I play: " + (tracker.userWhite ? "white" : "black")
+                + "  Show: " + Prefs.what(this) + "  Look: " + Prefs.style(this) + "/" + Prefs.flash(this) + "/" + Prefs.tone(this)
+                + "  Level: " + Prefs.level(this) + "  Auto: " + auto + "\nLast problem: " + problem;
+        ui.postDelayed(() -> new Thread(() -> {
+            String done;
+            try { Report.save(this, capture.grab(), text); done = "Saved in your gallery, album ChessCoach"; }
+            catch (Exception e) { Log.e(TAG, "report", e); done = "Could not save: " + e.getMessage(); }
+            final String d = done;
+            ui.post(() -> android.widget.Toast.makeText(this, d, android.widget.Toast.LENGTH_LONG).show());
+        }).start(), 500);
     }
 
     private void nap(long ms) throws InterruptedException {
@@ -323,7 +366,8 @@ public class CoachService extends Service implements Panel.Actions {
         return t;
     }
 
-    private void say(String ev, String t, String d) { ui.post(() -> { if (running) panel.show(ev, t, d); }); }
+    private void say(String ev, String t, String d) { say(ev, t, d, false); }
+    private void say(String ev, String t, String d, boolean bad) { ui.post(() -> { if (running) panel.show(ev, t, d, bad); }); }
 
     private void fade(float a) { ui.post(() -> { if (running) panel.setAlpha(a); }); }
 

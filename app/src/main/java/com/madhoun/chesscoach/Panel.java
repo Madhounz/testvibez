@@ -15,13 +15,13 @@ import android.widget.TextView;
 /** The small floating bar. Tap to open the controls, drag to move. */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class Panel extends LinearLayout {
-    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void side(); void level(int step); void stop(); }
+    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void side(); void level(int step); void report(); void stop(); }
 
     private final TextView eval, title, detail, autoBtn, sideBtn, levelText;
     private final LinearLayout body;
     private final View dot;
     private final android.graphics.drawable.Drawable solid;
-    private boolean quiet, busy = true;
+    private boolean quiet, busy = true, bad;
     final WindowManager.LayoutParams lp;
     private final WindowManager wm;
     private final int maxW, maxH;
@@ -55,6 +55,14 @@ final class Panel extends LinearLayout {
                 p.setColor(0x669A9A9A);
                 p.setStyle(busy ? android.graphics.Paint.Style.STROKE : android.graphics.Paint.Style.FILL);
                 p.setStrokeWidth(r * .4f);
+                if (bad) {                               // a small cross: it can't see or read a board
+                    float x = getWidth() / 2f, y = getHeight() / 2f;
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setColor(0x99B0A080);
+                    cv.drawLine(x - r, y - r, x + r, y + r, p);
+                    cv.drawLine(x - r, y + r, x + r, y - r, p);
+                    return;
+                }
                 cv.drawCircle(getWidth() / 2f, getHeight() / 2f, r, p);
             }
         };
@@ -87,7 +95,8 @@ final class Panel extends LinearLayout {
         body.addView(row(btn("Scan now", a::scan), autoBtn));
         body.addView(row(btn("Switch turn", a::turn), btn("Flip board", a::flip)));
         sideBtn = btn("", a::side);
-        body.addView(row(sideBtn, btn("Stop coach", a::stop)));
+        body.addView(row(sideBtn, btn("Report problem", a::report)));
+        body.addView(row(btn("Stop coach", a::stop)));
         addView(body);
 
         head.setOnTouchListener(new OnTouchListener() {
@@ -168,9 +177,12 @@ final class Panel extends LinearLayout {
         Ui.paint(autoBtn, on ? Ui.BEST : Ui.CARD, on ? Ui.INK : Ui.IVORY);
     }
 
-    void show(String ev, String t, String d) {
+    String summary() { return (eval.getText() + " " + title.getText()).trim(); }
+
+    void show(String ev, String t, String d, boolean bad) {
+        this.bad = bad;
         eval.setText(ev == null ? "" : ev);
-        busy = ev == null;
+        busy = ev == null || t.equals("Their turn");
         title.setText(t);
         detail.setText(d == null ? "" : d);
         detail.setVisibility(d == null || d.isEmpty() ? GONE : VISIBLE);
