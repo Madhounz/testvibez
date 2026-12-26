@@ -40,10 +40,10 @@ adb shell input tap 720 1500; sleep 1
 DUMP=--windows
 adb shell am start -n $P/.TestBoard --es img threat.png; sleep 7
 adb shell input tap 500 226; sleep 2; shot 6-panel-open
-tap "Flip side"; sleep 6; shot 7-flipped
-tap "Flip side"; sleep 6
+tap "Flip board"; sleep 6; shot 7-flipped
+tap "Flip board"; sleep 6
 tap "Switch turn"; sleep 6; shot 8-turn
-tap "Flip side"; sleep 4; tap "Auto: on"; sleep 4; adb shell input tap 500 226; sleep 1; shot 9-manual
+tap "Flip board"; sleep 4; tap "Auto: on"; sleep 4; adb shell input tap 500 226; sleep 1; shot 9-manual
 adb shell input swipe 500 226 700 1600 500; sleep 2
 adb shell am start -n $P/.TestBoard --es img mate.png; sleep 5; shot 10-manual-new-board
 adb shell input tap 760 1600; sleep 5; shot 11-scanned-panel-on-board
@@ -64,6 +64,13 @@ echo "DOT $DOT" | tee $O/dot.txt
 adb logcat -c -b events
 adb shell input swipe $DOT $DOT 3000 & sleep 1.8; shot 19-peek; wait %2 2>/dev/null; sleep 2; shot 20-after-peek
 adb shell input tap $DOT; sleep 2; shot 21-dot-open
+tap "Bold"; adb shell input tap $DOT; sleep 1
+show() { adb shell am start -n $P/.TestBoard --es img $1.png; sleep ${3:-4}; shot $2; }
+adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log-1.txt; adb logcat -c
+show b0 30-black-start; show b1 31-black-after-e4; show b2 32-black-after-e5; show b3 33-black-after-nf3; show b4 34-black-castled
+show w3 35-white-at-bottom
+adb shell input tap $DOT; sleep 1; shot 36-panel; tap "I play: White"; sleep 4; shot 37-i-play-black
+show b3 38-board-turned; show w3 39-turned-back
 tap "Stop coach"; sleep 3; shot 12-stopped
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log.txt
 adb logcat -d | grep -iE 'madhoun|untrusted' | tail -300 > $O/system-log.txt

@@ -14,9 +14,9 @@ final class Analyst {
         final List<ArrowView.Mark> marks = new ArrayList<>();
     }
 
-    static Advice of(Engine en, Position p, boolean whiteBottom, int show, int lines, int ms, Engine.Abort abort) throws IOException {
+    static Advice of(Engine en, Position p, boolean whiteBottom, boolean userWhite, int show, int lines, int ms, Engine.Abort abort) throws IOException {
         Advice a = new Advice();
-        boolean mine = p.white == whiteBottom;
+        boolean mine = p.white == userWhite;
         if (p.legal().isEmpty()) {
             a.title = p.inCheck(p.white) ? (mine ? "Checkmate, you lost" : "Checkmate, you won") : "Stalemate, a draw";
             return a;

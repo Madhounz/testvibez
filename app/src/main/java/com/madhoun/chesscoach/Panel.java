@@ -15,9 +15,9 @@ import android.widget.TextView;
 /** The small floating bar. Tap to open the controls, drag to move. */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class Panel extends LinearLayout {
-    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void stop(); }
+    interface Actions { void peek(boolean on); void opened(); void scan(); void auto(); void flip(); void turn(); void side(); void stop(); }
 
-    private final TextView eval, title, detail, autoBtn;
+    private final TextView eval, title, detail, autoBtn, sideBtn;
     private final LinearLayout body;
     private final View dot;
     private final android.graphics.drawable.Drawable solid;
@@ -74,8 +74,9 @@ final class Panel extends LinearLayout {
         body.addView(detail);
         autoBtn = btn("", a::auto);
         body.addView(row(btn("Scan now", a::scan), autoBtn));
-        body.addView(row(btn("Switch turn", a::turn), btn("Flip side", a::flip)));
-        body.addView(row(btn("Stop coach", a::stop)));
+        body.addView(row(btn("Switch turn", a::turn), btn("Flip board", a::flip)));
+        sideBtn = btn("", a::side);
+        body.addView(row(sideBtn, btn("Stop coach", a::stop)));
         addView(body);
 
         head.setOnTouchListener(new OnTouchListener() {
@@ -146,6 +147,8 @@ final class Panel extends LinearLayout {
         t.setOnClickListener(v -> r.run());
         return t;
     }
+
+    void side(boolean white) { sideBtn.setText(white ? "I play: White" : "I play: Black"); }
 
     void auto(boolean on) {
         autoBtn.setText(on ? "Auto: on" : "Auto: off");

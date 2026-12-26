@@ -57,7 +57,8 @@ public class MainActivity extends Activity {
         add(col, Ui.text(this, "Whisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");
-        choice(col, "I am playing", Prefs.SIDE, 0, "Auto", "White", "Black");
+        choice(col, "I am playing", Prefs.SIDE, 0, "Bottom colour", "White", "Black");
+        add(col, Ui.text(this, "Bottom colour is right for most apps. Pick White or Black only if your app does not turn the board for you. It goes back by itself when the board turns.", 13, Ui.MUTED, false), 10);
 
         add(col, legend(), 26);
         add(col, Ui.text(this, "Made for games against bots, puzzles and studying. Using an engine in games against other people is cheating and gets accounts banned.", 13, Ui.MUTED, false), 18);
@@ -91,6 +92,8 @@ public class MainActivity extends Activity {
         col.addView(v, p);
     }
 
+    private LinearLayout sideRow;
+
     private void choice(LinearLayout col, String title, final String key, int def, String... names) {
         add(col, Ui.text(this, title, 14, Ui.MUTED, true), 20);
         final LinearLayout row = new LinearLayout(this);
@@ -101,12 +104,13 @@ public class MainActivity extends Activity {
             final int n = i;
             TextView t = Ui.button(this, names[i], Ui.CARD, Ui.IVORY);
             t.setOnClickListener(v -> {
-                Prefs.of(this).edit().putInt(key, n).apply();
+                Prefs.of(this).edit().putInt(key, n).putInt(Prefs.BOTTOM, key.equals(Prefs.SIDE) ? -1 : Prefs.of(this).getInt(Prefs.BOTTOM, -1)).apply();
                 mark(row, n);
                 if (CoachService.live != null) CoachService.live.settingsChanged();
             });
             row.addView(t, new LinearLayout.LayoutParams(0, -2, names[i].length() > 8 ? 1.5f : 1));
         }
+        if (key.equals(Prefs.SIDE)) sideRow = row;
         mark(row, Prefs.of(this).getInt(key, def));
         add(col, row, 8);
     }
@@ -121,6 +125,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); refresh(); }
 
     private void refresh() {
+        if (sideRow != null) mark(sideRow, Prefs.side(this));
         boolean on = CoachService.live != null, ok = Settings.canDrawOverlays(this);
         start.setText(on ? "Stop coach" : ok ? "Start coach" : "Allow display over other apps");
         status.setText(on ? "Running. Open your chess app and the arrows appear by themselves."

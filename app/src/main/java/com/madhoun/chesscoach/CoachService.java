@@ -45,7 +45,7 @@ public class CoachService extends Service implements Panel.Actions {
     private float scale;                       // captured pixels per screen pixel
     private Thread worker;
 
-    private volatile boolean running, scanNow, auto, resetSide, flipSide, flipTurn, fresh, peeking;
+    private volatile boolean running, scanNow, auto, flipSide, flipTurn, fresh, peeking;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -88,6 +88,7 @@ public class CoachService extends Service implements Panel.Actions {
         p.y = Prefs.of(this).getInt(Prefs.Y, Ui.dp(this, 44));
         panel = new Panel(this, wm, p, screenW, screenH, this);
         panel.auto(auto);
+        panel.side(Prefs.side(this) != 2);
         restyle();
         wm.addView(panel, p);
 
@@ -132,9 +133,14 @@ public class CoachService extends Service implements Panel.Actions {
     @Override public void flip() {
         flipSide = true; scanNow = true;
     }
+    @Override public void side() {
+        Prefs.of(this).edit().putInt(Prefs.SIDE, tracker.userWhite ? 2 : 1).putInt(Prefs.BOTTOM, tracker.whiteBottom ? 1 : 0).apply();
+        panel.side(!tracker.userWhite);
+        fresh = true; scanNow = true;
+    }
     @Override public void turn() { flipTurn = true; scanNow = true; }
     @Override public void stop() { stopSelf(); }
-    void settingsChanged() { restyle(); resetSide = true; fresh = true; scanNow = true; }
+    void settingsChanged() { restyle(); fresh = true; scanNow = true; }
 
     // --- the loop ------------------------------------------------------------------------------
     private final Tracker tracker = new Tracker();
@@ -205,11 +211,22 @@ public class CoachService extends Service implements Panel.Actions {
                 byte[] clean = BoardReader.print(f, box);
                 final int[] tones = BoardReader.squares(f, box);
                 if (hid) fade(1f);
-                if (resetSide) { resetSide = false; tracker.forget(); }
                 if (flipSide) { flipSide = false; tracker.flipSide(); }
                 int unsure = 0;
                 for (float c : r.conf) if (c < 0.55f) unsure++;
                 Position p = unsure > 4 ? null : tracker.update(r, Prefs.side(this));
+                if (p != null && Prefs.side(this) != 0) {
+                    // a colour picked by hand belongs to the way the board was turned back then
+                    int was = Prefs.of(this).getInt(Prefs.BOTTOM, -1), is = tracker.whiteBottom ? 1 : 0;
+                    if (was < 0) Prefs.of(this).edit().putInt(Prefs.BOTTOM, is).apply();
+                    else if (was != is) {
+                        Prefs.of(this).edit().putInt(Prefs.SIDE, 0).apply();
+                        tracker.last = null;
+                        p = tracker.update(r, 0);
+                    }
+                }
+                final boolean me = tracker.userWhite;
+                ui.post(() -> panel.side(me));
                 if (flipTurn) { flipTurn = false; tracker.flipTurn(); p = tracker.last; }
                 long t1 = System.nanoTime();
                 if (p == null) {
@@ -220,15 +237,15 @@ public class CoachService extends Service implements Panel.Actions {
                     seen = clean;
                     continue;
                 }
-                String fen = p.fen(), key = fen + tracker.whiteBottom;
-                Log.i(TAG, "READ " + fen + " bottom=" + (tracker.whiteBottom ? "w" : "b") + " min=" + r.minConf + " ms=" + (t1 - t0) / 1000000
+                String fen = p.fen(), key = fen + tracker.whiteBottom + tracker.userWhite;
+                Log.i(TAG, "READ " + fen + " bottom=" + (tracker.whiteBottom ? "w" : "b") + " me=" + (tracker.userWhite ? "w" : "b") + " min=" + r.minConf + " ms=" + (t1 - t0) / 1000000
                         + " box=" + box.x / scale + "," + box.y / scale + "," + box.size / scale);
                 if (fresh || !key.equals(shown) || advice == null) {
                     fresh = false;
                     say(null, "Thinking", null);
                     final byte[] base = clean; final BoardFinder.Box bx = box;
                     final boolean over = covers(box);
-                    Analyst.Advice next = Analyst.of(engine, p, tracker.whiteBottom, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), () -> {
+                    Analyst.Advice next = Analyst.of(engine, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), () -> {
                         if (!running || scanNow) return true;
                         if (over) return false;
                         byte[] n = capture.print(bx);

@@ -3,44 +3,63 @@ package com.madhoun.chesscoach.core;
 /** Works out which side is at the bottom and whose turn it is, using the previous position and move highlights. */
 public final class Tracker {
     static final String START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+    /** How the board is drawn. Always read from the board itself. */
     public boolean whiteBottom = true;
+    /** Which colour the user plays. Usually the bottom one, but some apps never turn the board. */
+    public boolean userWhite = true;
     private boolean sideKnown, autoSide = true, flipped, flipBase;
     public Position last;
+    private int budget;
 
     public void forget() { last = null; sideKnown = false; flipped = false; }
 
     /** Corrects a wrong guess. Lasts until the board itself clearly turns around, for example in the next game. */
     public void flipSide() { flipped = !flipped; flipBase = autoSide; last = null; }
 
-    /** forced: 0 automatic, 1 white at the bottom, 2 black at the bottom. Returns null when the read is not a real position. */
-    public Position update(BoardReader.Read r, int forced) {
-        autoSide = forced == 0 ? bottom(r.cells) : forced == 1;
+    /** plays: 0 the colour at the bottom, 1 white, 2 black. Returns null when the read is not a real position. */
+    public Position update(BoardReader.Read r, int plays) {
+        autoSide = bottom(r.cells);
         if (flipped && autoSide != flipBase) flipped = false;
         boolean wb = autoSide != flipped;
         if (wb != whiteBottom) last = null;
         whiteBottom = wb;
+        userWhite = plays == 0 ? wb : plays == 1;
         Position p = Position.fromScreen(r.cells, wb);
         if (last != null && last.placement().equals(p.placement())) return last;
 
-        Position tracked = null;
         if (last != null) {
-            for (int m : last.legal()) { Position n = last.after(m); if (n.placement().equals(p.placement())) { tracked = n; break; } }
-            if (tracked == null) outer:
-                for (int m : last.legal()) {
-                    Position a = last.after(m);
-                    if (distance(a, p) > 4) continue;
-                    for (int m2 : a.legal()) { Position n = a.after(m2); if (n.placement().equals(p.placement())) { tracked = n; break outer; } }
-                }
+            // replay the one to four moves that lead here, which settles whose turn it is
+            budget = 6000;
+            int seen = mover(r);
+            for (int plies = 1; plies <= 4; plies++) {
+                Position t = reach(last, p, plies);
+                // when the app tints the last move, a longer replay has to agree with it
+                if (t != null && (plies == 1 || seen == 0 || t.white == (seen < 0))) return last = t;
+            }
         }
-        if (tracked != null) return last = tracked;
 
         if (p.placement().equals(START)) p.white = true;
         else {
             int mover = mover(r);
-            p.white = mover == 0 ? wb : mover < 0;      // unknown: assume it is the user's turn
+            p.white = mover == 0 ? userWhite : mover < 0;      // unknown: assume it is the user's turn
         }
         if (!p.sane()) { p.white = !p.white; if (!p.sane()) return null; }
         return last = p;
+    }
+
+    private Position reach(Position from, Position goal, int plies) {
+        for (int m : from.legal()) {
+            int s = m & 63, t = (m >> 6) & 63;
+            if (from.b[s] == goal.b[s] && from.b[t] == goal.b[t]) continue;     // not part of the change
+            if (--budget < 0) return null;
+            Position n = from.after(m);
+            int d = distance(n, goal);
+            if (plies == 1) { if (d == 0) return n; continue; }
+            if (d == 0 || d > 4 * (plies - 1)) continue;
+            n = reach(n, goal, plies - 1);
+            if (n != null) return n;
+        }
+        return null;
     }
 
     public void flipTurn() {
