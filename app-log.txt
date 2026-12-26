@@ -1,0 +1,7 @@
+--------- beginning of main
+12-26 14:34:20.492  3063  3894 I ChessCoach: READ rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1 bottom=b me=b min=0.9171116 ms=84 box=1.7816647,861.6484,1436.4371
+12-26 14:34:21.397  3063  3894 I ChessCoach: ADVICE -0.2 | They may play Nf3 | Their turn. Nf3 Nc6 d4 exd4 Nxd4 ms=906
+12-26 14:34:24.656  3063  3894 I ChessCoach: READ r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1 bottom=b me=b min=0.9403019 ms=80 box=1.7816647,861.6484,1436.4371
+12-26 14:34:25.008  3063  3894 I ChessCoach: ADVICE +0.3 | g6  |  Threat: Qxf7# | Maia, human moves around 1500/1.  g6   57% play this/2.  Qf6   21% play this/Threat: Qxf7# ms=352
+12-26 14:34:39.078  3063  3894 I ChessCoach: READ r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1 bottom=b me=b min=0.9403019 ms=7 box=1.7816647,861.6484,1436.4371
+12-26 14:34:42.564  3063  3894 I ChessCoach: READ r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1 bottom=b me=b min=0.9403019 ms=8 box=1.7816647,861.6484,1436.4371

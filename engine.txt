@@ -1,0 +1,14 @@
+stockfish-android-armv7-neon.tar
+stockfish-android-armv7.tar
+stockfish-android-armv8.tar
+stockfish-macos-x86-64-modern.tar
+stockfish-macos-x86-64.tar
+stockfish-ubuntu-x86-64-avx2.tar
+stockfish-ubuntu-x86-64-modern.tar
+stockfish-ubuntu-x86-64.tar
+stockfish-windows-x86-64-avx2.zip
+stockfish-windows-x86-64-modern.zip
+stockfish-windows-x86-64.zip
+picked: stockfish-android-armv8.tar
+sf/stockfish/stockfish-android-armv8: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, for Android 21, built by NDK r21e (7075529), stripped
+5fc2e3e65f55bc0b6b49ce3b046c359e5c4a637325f3174b5e3f861d40313e81  sf/stockfish/stockfish-android-armv8
