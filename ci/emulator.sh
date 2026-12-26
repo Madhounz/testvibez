@@ -58,7 +58,8 @@ adb shell am start -n $P/.MainActivity; sleep 2; tap Whisper; sleep 1; tap Soft
 adb shell am start -n $P/.TestBoard --es img b1.png; for i in 1 2 3 4 5 6 7 8; do sleep .2; shot 5$i-w; done
 adb logcat -d -s ChessCoach AndroidRuntime:E > $O/app-log-1.txt; adb logcat -c
 adb shell am start -n $P/.MainActivity; sleep 2; tap Lite; sleep 1; shot 70-lite-settings
-show b1 71-lite; show b2 72-lite-their-turn; show b3 73-lite; show mate 74-lite-mate
+show b0 71-x; adb shell screenrecord --time-limit 9 --bit-rate 16000000 /sdcard/l.mp4 & sleep 1.5; adb shell am start -n $P/.TestBoard --es img b1.png; sleep 9.5; adb pull /sdcard/l.mp4 $O/lite.mp4
+show b2 72-lite-their-turn; show b3 73-lite; show mate 74-lite-mate
 adb shell input tap $D; sleep 2; shot 75-lite-panel; adb shell input tap $D; sleep 1
 set_level 2200; show threat 76-lite-2200; set_level 3200; show threat 77-lite-max
 adb shell input tap $D; sleep 1; tap "Stop coach"; sleep 3; shot 60-stopped
