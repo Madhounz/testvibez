@@ -54,11 +54,13 @@ public class MainActivity extends Activity {
         strength(col);
         choice(col, "Engine", Prefs.ENGINE, 0, "Auto", "Maia", "Stockfish");
         add(col, Ui.text(this, "Maia learned from real players and makes human moves and human mistakes, from 400 to 1500. Stockfish covers 1320 to full power. Auto uses Maia up to 1500 and Stockfish above. Ratings are approximate.", 13, Ui.MUTED, false), 10);
-        choice(col, "What to show", Prefs.SHOW, 0, "Moves + threats", "Threats only", "Hint");
-        choice(col, "Look", Prefs.STYLE, 3, "Bold", "Thin", "Whisper", "Pulse", "Lite");
-        choice(col, "How visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
-        add(col, Ui.text(this, "Lite is the fastest: next move only. A soft dot in the board\u2019s own colour pulses once on the piece to move, then once on the square it goes to, top right corner. Then the board is clean. Missed it? Hold the grey dot for the arrow, or tap Scan now to play it again. How visible does not change it.\n\nPulse leaves nothing on the board. Every few seconds the piece to move breathes softly, a glint slides across, and the target square breathes. It shows moves only, no threats.\n\nWhisper hides the advice in the board itself. Move the piece with the small corner bracket to the square with the small folded corner. Top right corner is your best move, bottom left is a threat. Hold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
+        choice(col, "What to show", Prefs.SHOW, 1, "Moves + threats", "Moves only", "Threats only", "Hint");
+        choice(col, "Look", Prefs.STYLE, 1, "Bold arrows", "Whisper");
+        choice(col, "Whisper style", Prefs.FLASH, 1, "Classic", "Pulse");
+        choice(col, "Whisper: how visible", Prefs.TONE, 1, "Faint", "Soft", "Clear");
+        add(col, Ui.text(this, "Whisper marks the corners of two squares in the board\u2019s own colour. Bracket: the piece to move. Folded corner: where it goes. Your move is top right, a threat is bottom left.\n\nClassic keeps the marks still. Pulse also flashes them very quickly, piece first, then target, every five seconds.\n\nHold the grey dot to see full arrows, tap it for the controls.", 13, Ui.MUTED, false), 10);
         choice(col, "Thinking time", Prefs.THINK, 1, "Fast", "Normal", "Deep");
+        add(col, Ui.text(this, "Fast together with Moves only is the quickest: just the next move, no score.", 13, Ui.MUTED, false), 10);
         choice(col, "Moves to suggest", Prefs.LINES, 1, "1", "2", "3");
         choice(col, "I am playing", Prefs.SIDE, 0, "Bottom colour", "White", "Black");
         add(col, Ui.text(this, "Bottom colour is right for most apps. Pick White or Black only if your app does not turn the board for you. It goes back by itself when the board turns.", 13, Ui.MUTED, false), 10);
@@ -148,7 +150,7 @@ public class MainActivity extends Activity {
                 if (key.equals(Prefs.ENGINE)) showLevel();
                 if (CoachService.live != null) CoachService.live.settingsChanged();
             });
-            row.addView(t, new LinearLayout.LayoutParams(0, -2, names[i].length() > 8 ? 1.5f : 1));
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, names[i].length() > 8 ? 1.4f : 1));
         }
         if (key.equals(Prefs.SIDE)) sideRow = row;
         mark(row, Prefs.of(this).getInt(key, def));

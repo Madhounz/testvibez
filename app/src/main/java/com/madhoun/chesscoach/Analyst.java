@@ -65,6 +65,12 @@ final class Analyst {
         int m = p.parse(top.pv[0]);
         if (m < 0) throw new IOException("bad move");
 
+        if (!mine && !threats) {                         // moves only: nothing on the opponent's turn
+            a.eval = score(-top.cp, -top.mate);
+            a.title = "Their turn";
+            return a;
+        }
+
         if (!mine) {
             a.eval = score(-top.cp, -top.mate);
             a.title = "They may play " + p.san(m);

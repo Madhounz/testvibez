@@ -120,8 +120,8 @@ public class CoachService extends Service implements Panel.Actions {
         ui.postDelayed(() -> peeking = false, 250);
     }
     private void restyle() {
-        arrows.look(Prefs.style(this), Prefs.tone(this), null);
-        panel.quiet(Prefs.style(this) >= ArrowView.WHISPER);
+        arrows.look(Prefs.style(this), Prefs.flash(this), Prefs.tone(this), null);
+        panel.quiet(Prefs.style(this) == ArrowView.WHISPER);
         panel.level(Prefs.level(this));
     }
     @Override public void opened() { if (!auto) scanNow = true; }
@@ -169,7 +169,6 @@ public class CoachService extends Service implements Panel.Actions {
             String bin = getApplicationInfo().nativeLibraryDir + "/libstockfish.so";
             engine = new Engine(Math.max(1, Math.min(4, cores / 2)), bin);
             BoardFinder.Box box = null;
-            boolean[] mask = null;
             byte[] seen = null;                  // how the board looked with our arrows on it
             String shown = null;                 // position the current advice belongs to
             Analyst.Advice advice = null;
@@ -181,11 +180,9 @@ public class CoachService extends Service implements Panel.Actions {
                 boolean asked = scanNow;
                 scanNow = false;
                 if (!asked && seen != null && box != null) {
-                    // while a mark is moving, only the squares it does not touch can tell us about a new move
-                    boolean busy = arrows.animating();
+                    // whisper marks sit in the corners, too small to count as a change, even while they flash
                     byte[] now = capture.print(box);
-                    busy |= arrows.animating();
-                    if (now == null || BoardReader.changed(seen, now, busy ? mask : null) == 0) { nap(120); continue; }
+                    if (now == null || BoardReader.changed(seen, now, null) == 0) { nap(120); continue; }
                     seen = null;
                     draw(null, null);
                 }
@@ -255,7 +252,7 @@ public class CoachService extends Service implements Panel.Actions {
                     seen = clean;
                     continue;
                 }
-                String fen = p.fen(), key = fen + tracker.whiteBottom + tracker.userWhite + (Prefs.style(this) == ArrowView.LITE);
+                String fen = p.fen(), key = fen + tracker.whiteBottom + tracker.userWhite + (Prefs.quick(this));
                 Log.i(TAG, "READ " + fen + " bottom=" + (tracker.whiteBottom ? "w" : "b") + " me=" + (tracker.userWhite ? "w" : "b") + " min=" + r.minConf + " ms=" + (t1 - t0) / 1000000
                         + " box=" + box.x / scale + "," + box.y / scale + "," + box.size / scale);
                 if (fresh || !key.equals(shown) || advice == null) {
@@ -269,26 +266,21 @@ public class CoachService extends Service implements Panel.Actions {
                         byte[] n = capture.print(bx);
                         return n != null && BoardReader.changed(base, n, null) > 0;
                     };
-                    Analyst.Advice next = Prefs.style(this) == ArrowView.LITE
+                    Analyst.Advice next = Prefs.quick(this)
                             ? Analyst.lite(engine, this::human, Prefs.level(this), Prefs.engine(this), p, tracker.whiteBottom, tracker.userWhite, abort)
-                            : Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.style(this) != ArrowView.PULSE || Prefs.show(this) == 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), abort);
+                            : Analyst.of(engine, this::human, Prefs.level(this), Prefs.engine(this), Prefs.what(this) != 1, p, tracker.whiteBottom, tracker.userWhite, Prefs.show(this), Prefs.lines(this), Prefs.millis(this), abort);
                     if (next == null) { advice = null; shown = null; continue; }
                     advice = next; shown = key;
                     Log.i(TAG, "ADVICE " + advice.eval + " | " + advice.title + " | " + advice.detail.replace('\n', '/') + " ms=" + (System.nanoTime() - t1) / 1000000);
                 }
                 say(advice.eval, advice.title, advice.detail);
-                ui.post(() -> arrows.look(Prefs.style(this), Prefs.tone(this), tones));
+                ui.post(() -> arrows.look(Prefs.style(this), Prefs.flash(this), Prefs.tone(this), tones));
                 draw(box, advice.marks);
                 nap(200);
-                mask = touched(box, advice.marks);
-                while (peeking || arrows.animating()) {
-                    nap(60);
-                    byte[] n = peeking ? null : capture.print(box);
-                    if (scanNow || (n != null && BoardReader.changed(clean, n, mask) > 0)) break;
-                }
+                while (peeking) nap(60);
                 seen = capture.print(box);
                 // did a move slip in while the arrows were being drawn?
-                if (seen != null && BoardReader.changed(clean, seen, mask) > 0 && again++ < 2) seen = null;
+                if (seen != null && BoardReader.changed(clean, seen, touched(box, advice.marks)) > 0 && again++ < 2) seen = null;
                 else again = 0;
             }
         } catch (InterruptedException ignored) {
