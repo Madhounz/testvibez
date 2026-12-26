@@ -59,7 +59,7 @@ final class ArrowView extends View {
      */
     private void whisper(Canvas cv, float c, int cell, boolean target, boolean threat) {
         int b = base[cell], r = (b >> 16) & 255, g = (b >> 8) & 255, l = b & 255;
-        int luma = (r * 77 + g * 150 + l * 29) >> 8, d = SHIFT[tone];
+        int luma = (r * 77 + g * 150 + l * 29) >> 8, d = flash && tone == 0 && !threat ? 4 : SHIFT[tone];   // faint with flashes: next to nothing at rest
         float beat = threat ? 0 : beat(target);
         d += Math.round((PEAK - d) * beat);
         if (luma > 165) d = -d;                          // light squares get a shade, dark squares a glint
