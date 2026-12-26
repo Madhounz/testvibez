@@ -19,8 +19,9 @@ final class ArrowView extends View {
     }
 
     static final int BOLD = 0, WHISPER = 1;
-    private static final long HALF = 170, CYCLE = 5000;  // one flash per square, back to back, then a long rest
-    private static final int PEAK = 62;                  // every flash gets this bright, however faint the marks are
+    private static final long HALF = 200, CYCLE = 5000;  // one flash per square, back to back, then a long rest
+    private static final int PEAK = 42;                  // every pulse gets this bright, however faint the marks are
+    private static final int[] REST = {3, 9, 18};        // marks between pulses
     private long since;
     private boolean flash;
     private static final int[] SHIFT = {15, 25, 40};     // brightness steps away from the square's own colour
@@ -46,7 +47,9 @@ final class ArrowView extends View {
     /** 0 at rest, 1 at the top of the flash. The piece goes first, its target follows at once. */
     private float beat(boolean target) {
         long t = (SystemClock.uptimeMillis() - since) % CYCLE - (target ? HALF : 0);
-        return flash && t > 0 && t < HALF ? (float) Math.sin(Math.PI * t / HALF) : 0;
+        if (!flash || t <= 0 || t >= HALF) return 0;
+        float s = (float) Math.sin(Math.PI * t / HALF);
+        return s * s;                                    // swells in and out softly
     }
 
     void look(int style, boolean flash, int tone, int[] base) { this.style = style; this.flash = flash; this.tone = tone; if (base != null) this.base = base; invalidate(); }
@@ -59,19 +62,19 @@ final class ArrowView extends View {
      */
     private void whisper(Canvas cv, float c, int cell, boolean target, boolean threat) {
         int b = base[cell], r = (b >> 16) & 255, g = (b >> 8) & 255, l = b & 255;
-        int luma = (r * 77 + g * 150 + l * 29) >> 8, d = flash && tone == 0 && !threat ? 4 : SHIFT[tone];   // faint with flashes: next to nothing at rest
+        int luma = (r * 77 + g * 150 + l * 29) >> 8, d = flash && !threat ? REST[tone] : SHIFT[tone];
         float beat = threat ? 0 : beat(target);
         d += Math.round((PEAK - d) * beat);
         if (luma > 165) d = -d;                          // light squares get a shade, dark squares a glint
         int warm = threat ? Math.abs(d) * 2 / 3 : 0;     // a threat leans slightly to red
         fill.setColor(0xFF000000 | clamp(r + d + warm) << 16 | clamp(g + d - warm / 2) << 8 | clamp(l + d - warm / 2));
         float x = (cell % 8 + (threat ? 0 : 1)) * c, y = (cell / 8 + (threat ? 1 : 0)) * c, s = threat ? 1 : -1;
-        float in = c * .035f, len = c * (.20f + .10f * beat), th = c * .035f;
+        float in = c * .035f, len = c * (flash && !threat ? .145f + .035f * beat : .20f), th = c * .035f;
         x += s * in; y -= s * in;
         Path p = new Path();
         p.moveTo(x, y);
         p.lineTo(x + s * len, y);
-        if (target) p.lineTo(x, y - s * len);            // folded corner
+        if (target || (flash && !threat)) p.lineTo(x, y - s * len);            // folded corner
         else {                                           // thin bracket
             p.lineTo(x + s * len, y - s * th);
             p.lineTo(x + s * th, y - s * th);
